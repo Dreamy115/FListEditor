@@ -20,6 +20,9 @@ const attributes =
     ' ',
   );
 const md = new MarkdownIt({ html: true, breaks: true });
+// Carrion can display physical newlines in pasted HTML. A rendered break
+// already represents the source newline, so emit just the tag.
+md.renderer.rules.softbreak = md.renderer.rules.hardbreak = () => '<br>';
 const escape = md.utils.escapeHtml;
 const simple: Record<string, string> = {
   b: 'strong',
@@ -83,7 +86,7 @@ function mappedImageUrl(id: string) {
 function bbHtml(input: string) {
   type Node = ReturnType<typeof parseBBCode>['children'][number];
   function render(node: Node): string {
-    if (node.text !== undefined) return escape(node.text).replace(/\n/g, '<br>\n');
+    if (node.text !== undefined) return escape(node.text).replace(/\n/g, '<br>');
     const body = node.children.map(render).join('');
     const tag = node.tag || '',
       arg = node.param || '';

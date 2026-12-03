@@ -320,7 +320,7 @@ import path from 'node:path';
     await page.selectOption('#outputTarget', 'carrion');
     await page.fill(
       '#source',
-      '# Portable theme\n\n:::collapse Read more\nFirst paragraph.\n\nSecond paragraph.\n:::\n\n> Quoted text\n> {eicon:wave}\n\n---\n\n<pre>Keep  spaces\n  and indentation</pre>',
+      '# Portable theme\n\n:::collapse Read more\nFirst paragraph.\nContinuation.\n\nSecond paragraph.\n:::\n\n> Quoted text\n> {eicon:wave}\n\n---\n\n<pre>Keep  spaces\n  and indentation</pre>',
     );
     for (const [theme, expected, font] of [
       ['flist-dark', 'rgb(60, 54, 54)', 'Verdana, Helvetica, sans-serif'],
@@ -427,6 +427,21 @@ import path from 'node:path';
         );
         await exportedCard.locator('summary').click();
         assert.equal(await exportedCard.locator('details').getAttribute('open'), '');
+        const lines = await exportedCard.locator('.card-body').evaluate((el) => {
+          const [first, second] = el.querySelectorAll('p');
+          const lineHeight = first.getBoundingClientRect().height / 2;
+          return {
+            breaks: first.querySelectorAll('br').length,
+            paragraphGap: second.getBoundingClientRect().top - first.getBoundingClientRect().bottom,
+            lineHeight,
+          };
+        });
+        assert.equal(lines.breaks, 1, String(theme));
+        assert.ok(
+          Math.abs(lines.paragraphGap - lines.lineHeight) < 1,
+          String(theme) + JSON.stringify(lines),
+        );
+        assert.ok(html.includes('First paragraph.<br>Continuation.'));
 
         if (theme === 'horizon-moon-prism') {
           await pasted.addStyleTag({

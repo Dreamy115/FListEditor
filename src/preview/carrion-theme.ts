@@ -266,7 +266,7 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
     scope +
     ' .description .bbcode{white-space:normal;}' +
     scope +
-    ' .previewpage .description details.bbcode-collapse{display:block;}' +
+    ' .previewpage .description details.bbcode-collapse{display:block;white-space:normal;}' +
     scope +
     ' img{max-width:100%;}';
   // The host site adds a bottom border to h1. Let selected theme rules and
@@ -289,12 +289,14 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
           ' details[open]>.bbcode-collapse-header>.fas{transform:rotate(225deg)}'
         : '')
     : '';
-  // Markdown paragraphs add browser margins inside native details. Match
-  // BBCode’s line-based spacing without losing intentional paragraph breaks.
-  const paragraphSpacing =
-    flist && profile.content.querySelector('.card-body p')
-      ? scope + ' .card-body>p{margin:0}' + scope + ' .card-body>p+p{margin-top:1lh}'
-      : '';
+  // The source has a single blank line between paragraphs. Use one line
+  // of separation instead of browser paragraph margins around every block.
+  const paragraphSpacing = profile.content.querySelector('p')
+    ? scope +
+      ' .bbcode :where(p){margin-block:0}' +
+      scope +
+      ' .bbcode :where(p+p){margin-block-start:1lh}'
+    : '';
   const headingReset = profile.content.querySelector('h1')
     ? scope + ' .previewpage h1{border-bottom:0}'
     : '';
