@@ -1,3 +1,4 @@
+import { minifyCarrionCss } from '../formatting/carrion-export';
 import { themeCarrionProfile } from '../preview/carrion-theme';
 import { active } from '../app/active';
 import { carrionOutput, sanitizeCarrionHtml } from '../formatting/carrion';
@@ -172,7 +173,9 @@ export function getCarrionOutput() {
 }
 
 export function getOutput() {
-  return state.data.outputTarget === 'carrion' ? getCarrionOutput() : getCompiled();
+  return state.data.outputTarget === 'carrion'
+    ? minifyCarrionCss(getCarrionOutput())
+    : getCompiled();
 }
 
 export function getCompiled() {

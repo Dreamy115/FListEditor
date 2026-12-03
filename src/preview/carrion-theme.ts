@@ -1,6 +1,6 @@
 import { flistColors } from '../formatting/carrion';
 
-const scope = '.folio-carrion-profile';
+const scope = '.fcp';
 const sheets = ['folioBaseStyles', 'folioHorizonStyles', 'folioFlistStyles', 'folioPreviewCss'];
 // Keep Folio's standalone artwork offline and use the original CDN for Carrion.
 const flistArtwork = {
@@ -195,7 +195,7 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
   const themeClass = theme === 'default' ? '' : ' ' + theme.replace(/[^a-z0-9-]/gi, '');
   const profile = document.createElement('template');
   profile.innerHTML =
-    '<div class="folio-carrion-profile"><div class="previewpage' +
+    '<div class="fcp"><div class="previewpage' +
     themeClass +
     '"><div class="description"><div class="bbcode"></div></div></div></div>';
   profile.content.querySelector('.bbcode')!.append(content.content);

@@ -14,6 +14,7 @@
     "build:entities": "node --import tsx scripts/build-entities.ts"
   },
   "devDependencies": {
+    "@types/csso": "^5.0.5",
     "@types/markdown-it": "^14.2.0",
     "@types/node": "22.20.5",
     "@types/turndown": "^5.0.6",
@@ -29,6 +30,7 @@
   },
   "type": "module",
   "dependencies": {
+    "csso": "^5.0.5",
     "dompurify": "^3.5.1",
     "markdown-it": "^15.0.3",
     "turndown": "^7.2.5"

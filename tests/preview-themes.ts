@@ -328,7 +328,7 @@ import path from 'node:path';
       ['folio-classified', 'rgb(238, 236, 227)', '"Courier New", monospace'],
     ]) {
       await page.selectOption('#theme', theme);
-      const themedCard = frame.locator('.folio-carrion-profile .previewpage');
+      const themedCard = frame.locator('.fcp .previewpage');
       assert.equal(
         await themedCard.evaluate((el) => getComputedStyle(el).backgroundColor),
         expected,
@@ -367,8 +367,18 @@ import path from 'node:path';
       const buffers: Buffer[] = [];
       for await (const chunk of stream!) buffers.push(chunk);
       const html = Buffer.concat(buffers).toString();
-      assert.ok(html.includes('class="folio-carrion-profile"'));
+      assert.ok(html.includes('class="fcp"'));
       assert.ok(html.includes('<style>'));
+      const liveDocument = await page
+        .locator('#preview iframe')
+        .evaluate((el) => (el as HTMLIFrameElement).previewDocument!());
+      const liveCss = liveDocument.split('</style>', 2)[1]?.split('<style>')[1] ?? '';
+      const exportedCss = html.split('</style>', 1)[0].slice('<style>'.length);
+      assert.ok(
+        exportedCss.length < liveCss.length,
+        'Export CSS should be smaller than preview CSS',
+      );
+
       if (theme === 'flist-blue') assert.ok(html.includes('<div class="quoteHeader">Quote:</div>'));
       assert.ok(html.includes('https://static.f-list.net/images/icons/chevron-expand.png'));
       assert.ok(!html.includes('data:image'));
@@ -380,7 +390,7 @@ import path from 'node:path';
       const pasted = await browser.newPage();
       try {
         await pasted.setContent('<main><h2>Outside profile</h2>' + html + '</main>');
-        const exportedCard = pasted.locator('.folio-carrion-profile .previewpage');
+        const exportedCard = pasted.locator('.fcp .previewpage');
         if (theme === 'flist-blue') {
           await pasted.addStyleTag({ content: 'main blockquote {margin:0}' });
           const spacing = await exportedCard.locator('blockquote').evaluate((el) => {
@@ -410,7 +420,7 @@ import path from 'node:path';
         '.previewpage {background:#123456} .previewpage {font-family: monospace} .description p {} @media(min-width:1px){.description {letter-spacing:3px}}',
       ),
     });
-    const styledCard = frame.locator('.folio-carrion-profile .previewpage');
+    const styledCard = frame.locator('.fcp .previewpage');
     await frame.locator('.custom-css').waitFor();
     assert.equal(
       await styledCard.evaluate((el) => getComputedStyle(el).backgroundColor),
@@ -430,7 +440,7 @@ import path from 'node:path';
     assert.ok(!/\{\s*\}/.test(customDocument));
     assert.match(customDocument, /background:rgb\(18, 52, 86\);font-family:monospace\}/);
     await page.selectOption('#theme', 'carrion');
-    assert.equal(await frame.locator('.folio-carrion-profile').count(), 0);
+    assert.equal(await frame.locator('.fcp').count(), 0);
     assert.equal(
       await frame.locator('blockquote').evaluate((el) => getComputedStyle(el).fontFamily),
       'Georgia, serif',
