@@ -25,23 +25,6 @@ import path from 'node:path';
     assert.equal(await page.inputValue('#source'), original);
     await page.fill(
       '#source',
-      'Outside\n\n:::center\n**First**\nSecond\n\n\nThird\n:::right\nNested\n:::\n\n> Quoted\n\n# Heading\n:::\n',
-    );
-    const frame = page.frameLocator('#preview iframe');
-    const aligned = frame.locator('div[style*="text-align: center"]');
-    assert.equal(await aligned.locator('strong').textContent(), 'First');
-    assert.equal(await aligned.locator(':scope > p').count(), 0);
-    assert.equal(await aligned.locator(':scope > br').count(), 4);
-    assert.equal(await aligned.locator('div[style*="text-align: right"]').innerHTML(), 'Nested');
-    assert.equal(await aligned.locator('blockquote p').textContent(), 'Quoted');
-    assert.equal(await aligned.locator('h1').textContent(), 'Heading');
-    await page.click('#bbMode');
-    const alignmentHtml = await page.inputValue('#source');
-    assert.ok(alignmentHtml.includes('<p>Outside</p>'));
-    assert.ok(alignmentHtml.includes('<strong>First</strong><br>Second<br><br><br>Third'));
-    await page.click('#mixedMode');
-    await page.fill(
-      '#source',
       [
         '### Pilot',
         '',
@@ -62,6 +45,7 @@ import path from 'node:path';
         '{user:Ada}',
       ].join('\n'),
     );
+    const frame = page.frameLocator('#preview iframe');
     assert.equal(await frame.locator('h3').textContent(), 'Pilot');
     const mounted = await page.locator('#preview iframe').elementHandle();
     const beforeEdit = await page.inputValue('#source');
@@ -336,7 +320,7 @@ import path from 'node:path';
     await page.selectOption('#outputTarget', 'carrion');
     await page.fill(
       '#source',
-      '# Portable theme\n\n:::collapse Read more\nFirst paragraph.\nContinuation.\n\nSecond paragraph.\n\n\n\nFourth line.\n:::\n\n- First item\n- Second item\n  1. Nested item\n\n> Quoted text\n> {eicon:wave}\n\n---\n\n<pre>Keep  spaces\n  and indentation</pre>',
+      '# Portable theme\n\n:::collapse Read more\nFirst paragraph.\nContinuation.\n\nSecond paragraph.\n\n\n\nFourth line.\n:::\n\n- First item\n- Second item\n  1. Nested item\n\n> Quoted text\n> {eicon:wave}\n\n---\n\n<pre>Keep  spaces\n  and indentation</pre>\n\nBefore alignment\n\n:::center\nCentered\n:::right\nNested right\n:::\n:::\nAfter alignment',
     );
     for (const [theme, expected, font] of [
       ['flist-dark', 'rgb(60, 54, 54)', 'Verdana, Helvetica, sans-serif'],
@@ -486,6 +470,27 @@ import path from 'node:path';
           String(theme) + JSON.stringify(lines),
         );
         assert.ok(html.includes('First paragraph.<br>Continuation.'));
+        const aligned = await exportedCard.locator('.bbcode').evaluate((el) => {
+          const paragraphs = [...el.querySelectorAll('p')].slice(-4);
+          const boxes = paragraphs.map((p) => p.getBoundingClientRect());
+          return {
+            text: paragraphs.map((p) => p.innerHTML),
+            gaps: boxes.slice(1).map((box, i) => box.top - boxes[i].bottom),
+            lineHeight: boxes[0].height,
+            alignment: paragraphs.map((p) => getComputedStyle(p).textAlign),
+          };
+        });
+        assert.deepEqual(aligned.text, [
+          'Before alignment',
+          'Centered',
+          'Nested right',
+          'After alignment',
+        ]);
+        assert.deepEqual(aligned.alignment.slice(1, 3), ['center', 'right']);
+        assert.ok(
+          aligned.gaps.every((gap) => Math.abs(gap - aligned.lineHeight) < 1),
+          String(theme) + JSON.stringify(aligned),
+        );
 
         if (theme === 'horizon-moon-prism') {
           await pasted.addStyleTag({

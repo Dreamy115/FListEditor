@@ -140,11 +140,42 @@ function scopeRules(
   return css;
 }
 
+// Alignment-only divs change text alignment without interrupting a paragraph run.
+function markAlignedParagraphGaps(container: ParentNode) {
+  let previous: Element | undefined;
+  function visit(parent: ParentNode) {
+    for (const node of parent.childNodes) {
+      if (node.nodeType !== Node.ELEMENT_NODE) {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) previous = undefined;
+        continue;
+      }
+      const element = node as HTMLElement;
+      if (
+        element.tagName === 'DIV' &&
+        /^\s*text-align:\s*(left|right|center|justify);?\s*$/i.test(
+          element.getAttribute('style') ?? '',
+        )
+      ) {
+        visit(element);
+      } else if (element.tagName === 'P') {
+        if (previous && previous.parentNode !== element.parentNode)
+          element.classList.add('folio-aligned-paragraph-gap');
+        previous = element;
+      } else {
+        previous = undefined;
+        if (element.childElementCount) markAlignedParagraphGaps(element);
+      }
+    }
+  }
+  visit(container);
+}
+
 // Use the same scoped fragment in the preview, clipboard and profile download.
 export function themeCarrionProfile(html: string, theme: string, size: string) {
   if (theme === 'carrion') return html.trim();
   const content = document.createElement('template');
   content.innerHTML = html.trim();
+  markAlignedParagraphGaps(content.content);
   const quotes = content.content.querySelectorAll<HTMLQuoteElement>('blockquote');
   const flist = theme.startsWith('flist-');
   if (quotes.length) {
@@ -295,7 +326,7 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
     ? scope +
       ' .bbcode :where(p){margin-block:0}' +
       scope +
-      ' .bbcode :where(p+p){margin-block-start:1lh}'
+      ' .bbcode :where(p+p,p.folio-aligned-paragraph-gap){margin-block-start:1lh}'
     : '';
   // The host can set its own item margins and typography. Keep the list
   // geometry of the themed preview while letting custom theme rules override it.
