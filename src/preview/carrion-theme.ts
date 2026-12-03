@@ -145,13 +145,18 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
   const content = document.createElement('template');
   content.innerHTML = html.trim();
   const quotes = content.content.querySelectorAll<HTMLQuoteElement>('blockquote');
-  const flistQuotes = theme.startsWith('flist-') && quotes.length > 0;
-  if (flistQuotes) {
+  const flist = theme.startsWith('flist-');
+  if (quotes.length) {
     for (const quote of quotes) {
       // Carry the outer spacing on the quote itself so it survives surrounding
       // site styles and works beside any kind of profile block.
-      if (!quote.style.marginTop && !quote.style.marginBlockStart) quote.style.marginTop = '1.5em';
-      if (!quote.style.marginBottom && !quote.style.marginBlockEnd)
+      if (
+        !quote.style.marginTop &&
+        !quote.style.marginBlockStart &&
+        (flist || theme.startsWith('horizon-'))
+      )
+        quote.style.marginTop = '1.5em';
+      if (flist && !quote.style.marginBottom && !quote.style.marginBlockEnd)
         quote.style.marginBottom = '1.5em';
       if (quote.firstElementChild?.classList.contains('quoteHeader')) continue;
       const title = document.createElement('div');
@@ -163,7 +168,15 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
   for (const details of content.content.querySelectorAll('details')) {
     details.classList.add('bbcode-collapse');
     const summary = details.querySelector(':scope > summary');
-    summary?.classList.add('bbcode-collapse-header');
+    if (summary) {
+      summary.classList.add('bbcode-collapse-header');
+      if (!flist && !summary.querySelector(':scope > .fas')) {
+        const marker = document.createElement('span');
+        marker.className = 'fas';
+        marker.setAttribute('aria-hidden', 'true');
+        summary.prepend(marker);
+      }
+    }
     const body = document.createElement('div');
     body.className = 'bbcode-collapse-body';
     const card = document.createElement('div');
@@ -225,7 +238,7 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
       : '';
   // The BBCode renderer puts quoted text directly inside the panel. Markdown
   // wraps it in paragraphs, whose outside margins otherwise inflate the inset.
-  const quoteSpacing = flistQuotes
+  const quoteSpacing = quotes.length
     ? scope +
       ' blockquote>.quoteHeader+p{margin-top:0}' +
       scope +
@@ -252,17 +265,36 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
     scope +
     ' .previewpage .description details.bbcode-collapse{display:block;}' +
     scope +
-    ' summary.bbcode-collapse-header{display:list-item;cursor:pointer;}' +
-    scope +
     ' img{max-width:100%;}';
   // The host site adds a bottom border to h1. Let selected theme rules and
   // authored inline styles override this baseline when they specify a border.
+  // The host gives native disclosure elements their own borders and padding.
+  // Clear that baseline before applying the selected theme’s panel and header.
+  const disclosureReset = profile.content.querySelector('details')
+    ? scope +
+      ' .previewpage :where(details.bbcode-collapse,summary.bbcode-collapse-header){' +
+      'margin:0;padding:0;border:0;background:none;box-shadow:none}' +
+      scope +
+      ' .previewpage :where(summary.bbcode-collapse-header){display:block;cursor:pointer;list-style:none}' +
+      scope +
+      ' summary.bbcode-collapse-header:where(:not([hidden]))>.fas{display:inline-block}' +
+      (!flist && !theme.startsWith('folio-')
+        ? scope +
+          ' .bbcode-collapse-header>.fas{box-sizing:border-box;width:.6em;height:.6em;' +
+          'margin:0 .65em .18em .1em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}' +
+          scope +
+          ' details[open]>.bbcode-collapse-header>.fas{transform:rotate(225deg)}'
+        : '')
+    : '';
   const headingReset = profile.content.querySelector('h1')
     ? scope + ' .previewpage h1{border-bottom:0}'
     : '';
   return (
     '<style>' +
-    (headingReset + css + defaults + quoteSpacing).replace(/<\/style/gi, '\\3c /style') +
+    (headingReset + disclosureReset + css + defaults + quoteSpacing).replace(
+      /<\/style/gi,
+      '\\3c /style',
+    ) +
     '</style>\n' +
     profile.innerHTML
   );

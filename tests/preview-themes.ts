@@ -324,6 +324,11 @@ import path from 'node:path';
     );
     for (const [theme, expected, font] of [
       ['folio-parchment', 'rgb(245, 232, 201)', 'Georgia, serif'],
+      [
+        'horizon-moon-prism',
+        'rgb(44, 48, 89)',
+        'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif',
+      ],
       ['flist-blue', 'rgb(27, 68, 111)', 'Verdana, Helvetica, sans-serif'],
       ['folio-classified', 'rgb(238, 236, 227)', '"Courier New", monospace'],
     ]) {
@@ -397,6 +402,18 @@ import path from 'node:path';
             '</section></main>',
         );
         const exportedCard = pasted.locator('.fcp .previewpage');
+        if (theme === 'horizon-moon-prism') {
+          await pasted.addStyleTag({
+            content:
+              '.profile-content details{padding:10px} .profile-content summary{padding:10px}',
+          });
+          assert.equal(await exportedCard.locator('.quoteHeader').textContent(), 'Quote:');
+          assert.equal(
+            await exportedCard.locator('details').evaluate((el) => getComputedStyle(el).paddingTop),
+            '0px',
+          );
+          assert.ok(await exportedCard.locator('summary .fas').isVisible());
+        }
         assert.equal(
           await exportedCard.locator('h1').evaluate((el) => getComputedStyle(el).borderBottomWidth),
           '0px',
