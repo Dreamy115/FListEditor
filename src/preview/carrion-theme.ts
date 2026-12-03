@@ -2,6 +2,14 @@ import { flistColors } from '../formatting/carrion';
 
 const scope = '.folio-carrion-profile';
 const sheets = ['folioBaseStyles', 'folioHorizonStyles', 'folioFlistStyles', 'folioPreviewCss'];
+// Keep Folio's standalone artwork offline and use the original CDN for Carrion.
+const flistArtwork = {
+  toplight: 'toplight.png',
+  'chevron-closed': 'icons/chevron-expand.png',
+  'chevron-open': 'icons/chevron.png',
+  'link-sprite': 'common_icons2.png',
+};
+
 const cssColor = document.createElement('span').style;
 const palette = new Map(
   Object.entries(flistColors).map(([name, value]) => {
@@ -50,7 +58,7 @@ function scopeRules(rules: CSSRuleList, theme: string, custom: boolean): string 
     if (selector === ':root' || selector === ':root[data-flist-scheme="' + theme + '"]') {
       // Only carry palette variables onto the profile root.
       const colors = Array.from(style.style)
-        .filter((name) => name.startsWith('--flist-'))
+        .filter((name) => name.startsWith('--flist-') && !name.startsWith('--flist-art-'))
         .map((name) => name + ':' + style.style.getPropertyValue(name) + ';')
         .join('');
       return colors ? scope + '{' + colors + '}' : '';
@@ -61,7 +69,19 @@ function scopeRules(rules: CSSRuleList, theme: string, custom: boolean): string 
       .replace(/\.collapsed\b/g, ':not([open])')
       .replace(/\.bbcode-collapse-header-down\b/g, '.bbcode-collapse-header')
       .replace(/\.bbcode-collapse-header-up\b/g, '.bbcode-collapse-header');
-    return scopedSelectors(native) + '{' + style.style.cssText + '}';
+    if (!custom && style.style.cssText.includes('data:image/svg+xml')) {
+      // Horizon embeds SVG masks for renderer-specific icons. Native Carrion
+      // disclosures have their own markers and do not need those masks.
+      return '';
+    }
+    const declarations =
+      theme === 'folio-classified' && custom
+        ? style.style.cssText.replace(
+            /background-image:\s*url\("data:image\/svg\+xml,[^"]*"\);\s*/gi,
+            '',
+          )
+        : style.style.cssText;
+    return scopedSelectors(native) + '{' + declarations + '}';
   }).join('');
 }
 
@@ -105,11 +125,30 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
   const fontSize = size === 'site' ? (theme.startsWith('flist-') ? '12' : '16') : size;
   const css = sheets
     .map((id) => {
+      if (id === 'folioFlistStyles' && !theme.startsWith('flist-')) return '';
       const owner = document.getElementById(id) as HTMLStyleElement | HTMLLinkElement | null;
       return owner?.sheet ? scopeRules(owner.sheet.cssRules, theme, id === 'folioPreviewCss') : '';
     })
     .join('');
+  const artwork = Object.entries(flistArtwork)
+    .map(
+      ([name, path]) =>
+        '--flist-art-' + name + ':url("https://static.f-list.net/images/' + path + '");',
+    )
+    .join('');
+  const stamp =
+    theme === 'folio-classified'
+      ? scope +
+        ' .previewpage.folio-classified{position:relative}' +
+        scope +
+        ' .previewpage.folio-classified::before{content:"CLASSIFIED";position:absolute;top:17px;left:26px;padding:3px 12px;border:2px solid #88372f;border-radius:4px;color:#88372f;font:bold 20px/1.35 Courier New,monospace;letter-spacing:.12em;transform:rotate(-3deg)}'
+      : '';
   const defaults =
+    scope +
+    '{' +
+    artwork +
+    '}' +
+    stamp +
     scope +
     '{box-sizing:border-box;line-height:1.5;overflow-wrap:anywhere;}' +
     scope +

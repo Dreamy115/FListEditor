@@ -1,6 +1,10 @@
 /* Palette values from F-List's public stylesheets, checked 2026-10-31.
  * Sources and mapping: docs/preview-themes.md. Shared by preview and editor. */
 :root {
+  --flist-art-toplight:url('assets/flist/toplight.png');
+  --flist-art-chevron-closed:url('assets/flist/chevron-expand.png');
+  --flist-art-chevron-open:url('assets/flist/chevron.png');
+  --flist-art-link-sprite:url('assets/flist/common_icons2.png');
   --flist-red:#f00;--flist-blue:#06f;--flist-white:#fff;--flist-black:#000;
   --flist-yellow:#ff0;--flist-green:#0f0;--flist-pink:#f9c;--flist-gray:#ccc;
   --flist-orange:#f60;--flist-purple:#93f;--flist-brown:#8a6d3b;--flist-cyan:#0ff;
@@ -78,7 +82,7 @@
 /* Profile geometry from the public site's shared CSS; scoped to site schemes. */
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) {padding:10px;border-radius:5px;box-shadow:none}
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) .char-header {display:none}
-.previewpage.flist-light {background:url('assets/flist/toplight.png') top left repeat-x,var(--site-panel)}
+.previewpage.flist-light {background:var(--flist-art-toplight) top left repeat-x,var(--site-panel)}
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .bbcode,
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .bbcode * {box-sizing:content-box}
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) .description strong {font-weight:bold}
@@ -92,8 +96,8 @@
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) .description hr {display:block;height:0;margin:.5em auto;border:1px solid var(--site-rule);color:var(--site-rule)}
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .character-avatar.icon {width:50px;height:50px;margin-right:2px;border:0}
 /* F-List paints and pads the whole collapse, including the expanded body. */
-.previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .bbcode-collapse {border:0;border-radius:0;overflow:visible;margin:0;padding:3px 0 4px var(--flist-collapse-inset,25px);font-size:1.2em;font-weight:bold;min-height:10px;background:url('assets/flist/chevron-expand.png') 5px 5px no-repeat,var(--site-collapse);color:var(--site-collapse-text)}
-.previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .bbcode-collapse:not(.collapsed) {background: url('assets/flist/chevron.png') 5px 5px no-repeat var(--site-collapse-open);color:var(--site-collapse-open-text)}
+.previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .bbcode-collapse {border:0;border-radius:0;overflow:visible;margin:0;padding:3px 0 4px var(--flist-collapse-inset,25px);font-size:1.2em;font-weight:bold;min-height:10px;background:var(--flist-art-chevron-closed) 5px 5px no-repeat,var(--site-collapse);color:var(--site-collapse-text)}
+.previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .bbcode-collapse:not(.collapsed) {background: var(--flist-art-chevron-open) 5px 5px no-repeat var(--site-collapse-open);color:var(--site-collapse-open-text)}
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .bbcode-collapse > .bbcode-collapse-header {padding:0 var(--flist-collapse-header-inset,15px) 0 0;min-height:15px;font-size:inherit;font-weight:inherit;background:none;border:0;border-radius:0;box-shadow:none;color:inherit}
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .bbcode-collapse-header:before {content:none}
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .bbcode-collapse-header > .fas {display:none}
@@ -123,7 +127,7 @@
 .previewpage.flist-blue .description .bbcode-collapse:not(.collapsed) .bbcode-collapse-body,
 .previewpage.flist-blue .description .bbcode-collapse:not(.collapsed) .card-body {color:#eee}
 
-.previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .profile-url-link {padding:2px 2px 2px 22px;background:url('assets/flist/common_icons2.png') 1px -261px no-repeat}
+.previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .profile-url-link {padding:2px 2px 2px 22px;background:var(--flist-art-link-sprite) 1px -261px no-repeat}
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .profile-url-link:hover {text-decoration:none}
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .link-domain {font-size:.8em;color:inherit}
 .previewpage:is(.flist-blue,.flist-dark,.flist-light) .description .url-bare > .link-domain {display:none}

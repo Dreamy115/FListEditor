@@ -325,6 +325,7 @@ import path from 'node:path';
     for (const [theme, expected, font] of [
       ['folio-parchment', 'rgb(245, 232, 201)', 'Georgia, serif'],
       ['flist-blue', 'rgb(27, 68, 111)', 'Verdana, Helvetica, sans-serif'],
+      ['folio-classified', 'rgb(238, 236, 227)', '"Courier New", monospace'],
     ]) {
       await page.selectOption('#theme', theme);
       const themedCard = frame.locator('.folio-carrion-profile .previewpage');
@@ -347,6 +348,10 @@ import path from 'node:path';
       const html = Buffer.concat(buffers).toString();
       assert.ok(html.includes('class="folio-carrion-profile"'));
       assert.ok(html.includes('<style>'));
+      assert.ok(html.includes('https://static.f-list.net/images/icons/chevron-expand.png'));
+      assert.ok(!html.includes('data:image'));
+      assert.ok(html.length < 40_000);
+
       assert.ok(!/\n[\t ]*\n/.test(html.slice(0, html.indexOf('</style>'))));
       assert.ok(html.includes('<pre>Keep  spaces\n  and indentation</pre>'));
       const pasted = await browser.newPage();
