@@ -10,7 +10,7 @@ Text selections keep a visible caret at the active end while the source editor h
 ---
 
 :::collapse 01 / Source modes & syntax
-**Markdown+** accepts Markdown, inline macros, and block macros. Write profiles in **Markdown+** and use **Copy BBCode** or **Export .bbcode** to generate F-List markup. **BBCode (legacy)** edits existing native F-List tags. Switching modes converts the current source in either direction and participates in undo/redo.
+**Markdown+** accepts Markdown, inline macros, and block macros. Write profiles in **Markdown+** and use **Copy BBCode** or **Export .bbcode** to generate F-List markup. **BBCode** edits existing native F-List tags. Switching modes converts the current source in either direction and participates in undo/redo.
 
 **Inline macro**
 `{color:cyan|Text}` → {color:cyan|Text}
@@ -388,6 +388,6 @@ Text inside triple backticks.
 
 Choose **Carrion** in **Output** to copy or export profile HTML. Markdown headings retain all six levels. Tables and allowed HTML render in the Carrion preview. The live preview stays visible as you edit. Click a blue section title to expand or collapse it. Nested sections open independently. BBCode headings become HTML headings, collapses become details sections, and alignment becomes inline CSS. Eicons and character icons export at 50 × 50 pixels. Character icons link to their F-List profiles. Folio color macros use the default F-List Blue palette. Numeric inline images export with their HTTPS mapping and use the source label as alt text. A local file, HTTP URL, or missing mapping produces a warning and exports only the label. Character links export their text.
 
-Choose **Profile appearance → Carrion** to preview a draft independently of the output selection. Open the warning count below the preview to show or hide compatibility warnings for either site. Carrion offers Markdown+ and HTML source modes. Switching to HTML compiles the draft. Switching back to Markdown+ or selecting F-List output converts the HTML to editable Markdown+. Selecting Carrion with a legacy BBCode draft open converts it to Markdown+.
+Choose **Profile appearance → Carrion** to preview a draft independently of the output selection. Open the warning count below the preview to show or hide compatibility warnings for either site. Carrion offers Markdown+ and HTML source modes. HTML mode highlights tags, attributes, values, and comments. Switching to HTML compiles the draft. Switching back to Markdown+ or selecting F-List output converts the HTML to editable Markdown+. Selecting Carrion with a legacy BBCode draft open converts it to Markdown+.
 
 With Carrion output selected, **Import** accepts HTML, Markdown, and text files. Text files beginning with HTML markup are read as HTML. Other text files are read as Carrion Markdown. The importer converts headings, links, lists, and collapsible sections to editable Markdown+ and keeps styled elements and tables as editable HTML.

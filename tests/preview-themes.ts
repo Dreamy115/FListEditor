@@ -106,6 +106,13 @@ import path from 'node:path';
     assert.ok((await page.inputValue('#source')).includes('<h2>Pilot</h2>'));
     await page.fill('#source', '<h2>HTML edit</h2><p>**Literal**</p>');
     assert.equal(await frame.locator('p').textContent(), '**Literal**');
+    await page.fill('#source', '<h2 title="two > one">HTML edit</h2>\n<!-- note -->');
+    const layer = page.locator('#sourceHighlight');
+    assert.equal(await layer.locator('.syntax-html-attribute').textContent(), 'title');
+    assert.equal(await layer.locator('.syntax-html-value').textContent(), '"two > one"');
+    assert.equal(await layer.locator('.syntax-literal').textContent(), '<!-- note -->');
+    assert.equal((await layer.textContent())?.slice(0, -1), '<h2 title="two > one">HTML edit</h2>\n<!-- note -->');
+    await page.fill('#source', '<h2>HTML edit</h2><p>**Literal**</p>');
     await page.waitForFunction(() => {
       const data = JSON.parse(localStorage.getItem('folio-f-list-studio-v1') ?? '{}');
       return data.drafts
@@ -117,6 +124,8 @@ import path from 'node:path';
     await page.selectOption('#outputTarget', 'flist');
     assert.equal(await page.locator('#mixedMode').getAttribute('aria-pressed'), 'true');
     assert.ok((await page.inputValue('#source')).startsWith('## HTML edit'));
+    assert.equal(await page.locator('#bbMode').textContent(), 'BBCode');
+    assert.equal(await page.locator('#modeHint').count(), 0);
     await page.selectOption('#outputTarget', 'carrion');
     await page.evaluate(async () => {
       await FolioLocalImages.ready;

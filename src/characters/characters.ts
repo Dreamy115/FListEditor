@@ -210,7 +210,7 @@ export function updateMode() {
     if (state.templateSession) updateTemplateStatus();
   }
   const markdown = state.data.mixed && !record.html;
-  $('bbMode').textContent = carrion ? 'HTML' : 'BBCode (legacy)';
+  $('bbMode').textContent = carrion ? 'HTML' : 'BBCode';
   $('bbMode').title = carrion ? 'Edit Carrion profile HTML' : 'Edit legacy F-List BBCode';
   $('mixedMode').title = 'Switch to editable Markdown+';
   $('preferLiterals').checked = state.data.preferLiterals !== false;
@@ -221,9 +221,6 @@ export function updateMode() {
   $('bbMode').classList.toggle('active', !markdown);
   $('mixedMode').setAttribute('aria-pressed', String(markdown));
   $('bbMode').setAttribute('aria-pressed', String(!markdown));
-  $('modeHint').textContent = carrion
-    ? 'Edit in Markdown+ or switch to HTML to edit the compiled Carrion markup.'
-    : 'Write in Markdown+, then use Copy BBCode or Export .bbcode. Legacy BBCode mode is available for existing profiles.';
   refresh();
   persist();
 }

@@ -50,7 +50,6 @@ export interface AppElements {
   guideExamples: HTMLDivElement;
   preferLiterals: HTMLInputElement;
   literalPreferenceHelp: HTMLSpanElement;
-  modeHint: HTMLSpanElement;
   mixedMode: HTMLButtonElement;
   bbMode: HTMLButtonElement;
   sourceGutter: HTMLDivElement;

@@ -92,6 +92,7 @@ export function refresh() {
   if (showCarrion) problems.push(...carrionWarnings(source.value, state.data.mixed));
   FolioSyntax.highlight($('sourceHighlight'), source.value, state.data.mixed, problems, {
     preferLiterals: state.data.preferLiterals !== false,
+    html,
   });
   updateLineNumbers();
   syncHighlightScroll();

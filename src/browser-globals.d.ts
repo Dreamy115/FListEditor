@@ -21,14 +21,14 @@ declare var FolioHorizon: {
 };
 type FolioToken = import('./syntax').SyntaxToken;
 declare var FolioSyntax: {
-  tokenize(text: string, mixed: boolean): FolioToken[];
+  tokenize(text: string, mixed: boolean, html?: boolean): FolioToken[];
   isEntityTextToken(token: FolioToken): boolean;
   highlight(
     layer: HTMLElement,
     text: string,
     mixed: boolean,
     issues?: FolioDiagnostic[],
-    options?: { preferLiterals?: boolean },
+    options?: { preferLiterals?: boolean; html?: boolean },
   ): void;
   markActive(layer: HTMLElement, offset: number): void;
   paintActive(layer: HTMLElement): void;
