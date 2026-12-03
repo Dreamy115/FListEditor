@@ -126,6 +126,53 @@ export function parseBBCode(input: string) {
   return root;
 }
 
+// Keep the innermost color and apply the enclosing color to the remaining runs.
+export function flattenNestedColors(input: string) {
+  const tree = parseBBCode(input);
+  const containsColor = new Set<TagNode>();
+  let nested = false;
+
+  function findColors(node: BBNode): boolean {
+    if (!node.children || node.unclosed) return false;
+    for (const child of node.children) {
+      if (findColors(child)) containsColor.add(node);
+    }
+    if (node.tag === 'color' && containsColor.has(node)) nested = true;
+    return node.tag === 'color' || containsColor.has(node);
+  }
+
+  findColors(tree);
+  if (!nested) return input;
+
+  function render(node: BBNode, color = ''): string {
+    if (node.text !== undefined) return node.text;
+    if (node.tag === 'hr') return node.open!;
+    if (node.tag === 'color' && containsColor.has(node)) return renderChildren(node, node.open!);
+
+    const body = renderChildren(node, color);
+    return node.tag ? node.open + body + (node.unclosed ? '' : '[/' + node.tag + ']') : body;
+  }
+
+  function renderChildren(node: TagNode, color: string): string {
+    if (!color) return node.children.map((child) => render(child)).join('');
+
+    let output = '';
+    let run = '';
+    for (const child of node.children) {
+      if (child.tag !== 'color' && (!child.children || !containsColor.has(child))) {
+        run += render(child);
+        continue;
+      }
+      if (run) output += color + run + '[/color]';
+      run = '';
+      output += render(child, child.tag === 'color' ? '' : color);
+    }
+    return output + (run ? color + run + '[/color]' : '');
+  }
+
+  return render(tree);
+}
+
 export function bbcodeToMarkdown(input: string, escapePlain: boolean = true) {
   return bbcodeToMarkdownSource(restoreBBCodeWhitespace(input), escapePlain);
 }

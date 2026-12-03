@@ -8,6 +8,7 @@ import { markdownToBB } from '../formatting/markdown';
 import { rememberSelection, commitEdit } from './history';
 import { syncFromEditor } from './sync';
 import { normalizeColorTags } from '../formatting/colors';
+import { flattenNestedColors } from '../formatting/bbcode';
 
 export function wrapInline(tag: string, placeholder = 'your text') {
   const s = source.selectionStart,
@@ -173,9 +174,9 @@ export function getCarrionOutput() {
 }
 
 export function getOutput() {
-  return state.data.outputTarget === 'carrion'
-    ? minifyCarrionCss(getCarrionOutput())
-    : getCompiled();
+  if (state.data.outputTarget === 'carrion') return minifyCarrionCss(getCarrionOutput());
+  const bbcode = getCompiled();
+  return state.data.mixed ? flattenNestedColors(bbcode) : bbcode;
 }
 
 export function getCompiled() {

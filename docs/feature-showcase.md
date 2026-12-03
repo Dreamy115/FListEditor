@@ -92,6 +92,8 @@ Bold line 2
 **Inline:** `{color:purple|Text}`
 **Block:** open with `:::color purple`, close with `:::`.
 
+For nested Markdown+ colors, the inner color takes precedence in BBCode exports. The outer color resumes after it.
+
 :::color purple
 Colored line 1
 Colored line 2 with **bold** and ++underline++.

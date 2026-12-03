@@ -23,6 +23,34 @@ for (const tag of 'b i u s big small sup sub color url heading indent justify co
   assert.equal(context.markdownToBB(context.bbcodeToMarkdown(bb)), bb, tag);
   assert.ok(context.FolioHorizon.render(bb).firstChild, tag);
 }
+const exportSource = { value: '' };
+const exportData = { mixed: true, outputTarget: 'flist' };
+Object.assign(context, { source: exportSource, data: exportData });
+units.load(context, 'editor/editing', { names: ['getOutput', 'getCompiled'] });
+function exportMarkdown(markdown: string) {
+  exportSource.value = markdown;
+  return context.getOutput();
+}
+
+assert.equal(
+  exportMarkdown(
+    '{color:purple|░{color:blue|░▒{color:cyan|▒▓{color:green|▓▓████  // {color:white|31416-SAW-03} // ████▓▓}▓▒}▒░}░}',
+  ),
+  '[color=purple]░[/color][color=blue]░▒[/color][color=cyan]▒▓[/color]' +
+    '[color=green]▓▓████  // [/color][color=white]31416-SAW-03[/color][color=green] // ████▓▓[/color]' +
+    '[color=cyan]▓▒[/color][color=blue]▒░[/color][color=purple]░[/color]',
+);
+assert.equal(
+  exportMarkdown(':::color red\nA **B {color:blue|C} D** `[color=green]E[/color]`\n:::'),
+  '[color=red]A [/color][b][color=red]B [/color][color=blue]C[/color][color=red] D[/color][/b]' +
+    '[color=red] [noparse][color=green]E[/color][/noparse][/color]',
+);
+assert.equal(exportMarkdown('{color:red|{color:blue|X}}'), '[color=blue]X[/color]');
+assert.equal(context.getCompiled(), '[color=red][color=blue]X[/color][/color]');
+exportData.mixed = false;
+exportSource.value = '[color=red][color=blue]X[/color][/color]';
+assert.equal(context.getOutput(), exportSource.value);
+exportData.mixed = true;
 for (const bb of [
   '[url]example.com[/url]',
   '[url=javascript:alert(1)]X[/url]',
