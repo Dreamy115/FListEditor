@@ -320,7 +320,7 @@ import path from 'node:path';
     await page.selectOption('#outputTarget', 'carrion');
     await page.fill(
       '#source',
-      '# Portable theme\n\n:::collapse Read more\nBody\n:::\n\n> Quoted text\n> {eicon:wave}\n\n---\n\n<pre>Keep  spaces\n  and indentation</pre>',
+      '# Portable theme\n\n:::collapse Read more\nFirst paragraph.\n\nSecond paragraph.\n:::\n\n> Quoted text\n> {eicon:wave}\n\n---\n\n<pre>Keep  spaces\n  and indentation</pre>',
     );
     for (const [theme, expected, font] of [
       ['flist-dark', 'rgb(60, 54, 54)', 'Verdana, Helvetica, sans-serif'],
@@ -449,6 +449,18 @@ import path from 'node:path';
           '2px',
         );
         if (theme === 'flist-blue') {
+          const panel = await exportedCard.locator('.card-body').evaluate((el) => {
+            const paragraphs = el.querySelectorAll('p');
+            return [
+              getComputedStyle(el).color,
+              getComputedStyle(paragraphs[0]).marginTop,
+              getComputedStyle(paragraphs[1]).marginBottom,
+              getComputedStyle(el.closest('details')!).backgroundImage,
+            ];
+          });
+          assert.deepEqual(panel.slice(0, 3), ['rgb(238, 238, 238)', '0px', '0px']);
+          assert.ok(panel[3].includes('/icons/chevron.png'));
+          assert.ok(!panel[3].includes('linear-gradient'));
           await pasted.addStyleTag({ content: 'main blockquote {margin:0}' });
           const spacing = await exportedCard.locator('blockquote').evaluate((el) => {
             const style = getComputedStyle(el);

@@ -114,6 +114,7 @@ function scopeRules(
       continue;
     }
     const native = selector
+      .replace(/:not\(\.collapsed\)/g, '[open]')
       .replace(/\.collapsed\b/g, ':not([open])')
       .replace(/\.bbcode-collapse-header-down\b/g, '.bbcode-collapse-header')
       .replace(/\.bbcode-collapse-header-up\b/g, '.bbcode-collapse-header');
@@ -288,12 +289,18 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
           ' details[open]>.bbcode-collapse-header>.fas{transform:rotate(225deg)}'
         : '')
     : '';
+  // Markdown paragraphs add browser margins inside native details. Match
+  // BBCode’s line-based spacing without losing intentional paragraph breaks.
+  const paragraphSpacing =
+    flist && profile.content.querySelector('.card-body p')
+      ? scope + ' .card-body>p{margin:0}' + scope + ' .card-body>p+p{margin-top:1lh}'
+      : '';
   const headingReset = profile.content.querySelector('h1')
     ? scope + ' .previewpage h1{border-bottom:0}'
     : '';
   return (
     '<style>' +
-    (headingReset + disclosureReset + css + defaults + quoteSpacing).replace(
+    (headingReset + disclosureReset + paragraphSpacing + css + defaults + quoteSpacing).replace(
       /<\/style/gi,
       '\\3c /style',
     ) +
