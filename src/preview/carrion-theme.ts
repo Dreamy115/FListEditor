@@ -144,6 +144,17 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
   if (theme === 'carrion') return html.trim();
   const content = document.createElement('template');
   content.innerHTML = html.trim();
+  const quotes = content.content.querySelectorAll('blockquote');
+  const flistQuotes = theme.startsWith('flist-') && quotes.length > 0;
+  if (flistQuotes) {
+    for (const quote of quotes) {
+      if (quote.firstElementChild?.classList.contains('quoteHeader')) continue;
+      const title = document.createElement('div');
+      title.className = 'quoteHeader';
+      title.textContent = 'Quote:';
+      quote.prepend(title);
+    }
+  }
   for (const details of content.content.querySelectorAll('details')) {
     details.classList.add('bbcode-collapse');
     const summary = details.querySelector(':scope > summary');
@@ -207,6 +218,18 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
         scope +
         ' .previewpage.folio-classified::before{content:"CLASSIFIED";position:absolute;top:17px;left:26px;padding:3px 12px;border:2px solid #88372f;border-radius:4px;color:#88372f;font:bold 20px/1.35 Courier New,monospace;letter-spacing:.12em;transform:rotate(-3deg)}'
       : '';
+  // The BBCode renderer puts quoted text directly inside the panel. Markdown
+  // wraps it in paragraphs, whose outside margins otherwise inflate the inset.
+  const quoteSpacing = flistQuotes
+    ? scope +
+      ' blockquote>.quoteHeader+p{margin-top:0}' +
+      scope +
+      ' blockquote>p:last-child{margin-bottom:0}' +
+      scope +
+      ' .previewpage .description .bbcode details.bbcode-collapse+blockquote,' +
+      scope +
+      ' .previewpage .description .bbcode blockquote+hr{margin-top:1lh}'
+    : '';
   const defaults =
     scope +
     '{' +
@@ -233,7 +256,7 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
     ' img{max-width:100%;}';
   return (
     '<style>' +
-    (css + defaults).replace(/<\/style/gi, '\\3c /style') +
+    (css + defaults + quoteSpacing).replace(/<\/style/gi, '\\3c /style') +
     '</style>\n' +
     profile.innerHTML
   );

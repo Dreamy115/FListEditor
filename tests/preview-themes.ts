@@ -320,7 +320,7 @@ import path from 'node:path';
     await page.selectOption('#outputTarget', 'carrion');
     await page.fill(
       '#source',
-      '## Portable theme\n\n> Quoted text\n\n:::collapse Read more\nBody\n:::\n\n<pre>Keep  spaces\n  and indentation</pre>',
+      '## Portable theme\n\n:::collapse Read more\nBody\n:::\n\n> Quoted text\n> {eicon:wave}\n\n---\n\n<pre>Keep  spaces\n  and indentation</pre>',
     );
     for (const [theme, expected, font] of [
       ['folio-parchment', 'rgb(245, 232, 201)', 'Georgia, serif'],
@@ -337,6 +337,24 @@ import path from 'node:path';
         await frame.locator('blockquote').evaluate((el) => getComputedStyle(el).fontFamily),
         font,
       );
+      if (theme === 'flist-blue') {
+        const quote = frame.locator('blockquote');
+        assert.equal(await quote.locator('.quoteHeader').textContent(), 'Quote:');
+        const metrics = await quote.evaluate((el) => {
+          const panel = getComputedStyle(el);
+          const paragraph = getComputedStyle(el.querySelector('p')!);
+          const previous = el.previousElementSibling!;
+          return [
+            panel.paddingTop,
+            panel.paddingBottom,
+            paragraph.marginTop,
+            paragraph.marginBottom,
+            el.getBoundingClientRect().top - previous.getBoundingClientRect().bottom,
+          ];
+        });
+        assert.deepEqual(metrics.slice(0, 4), ['10px', '10px', '0px', '0px']);
+        assert.ok(Number(metrics[4]) >= 12, 'A line of space separates the quote and section');
+      }
       await frame.locator('summary').click();
       assert.equal(await frame.locator('details').getAttribute('open'), '');
       const request = page.waitForEvent('download');
@@ -348,6 +366,7 @@ import path from 'node:path';
       const html = Buffer.concat(buffers).toString();
       assert.ok(html.includes('class="folio-carrion-profile"'));
       assert.ok(html.includes('<style>'));
+      if (theme === 'flist-blue') assert.ok(html.includes('<div class="quoteHeader">Quote:</div>'));
       assert.ok(html.includes('https://static.f-list.net/images/icons/chevron-expand.png'));
       assert.ok(!html.includes('data:image'));
       assert.ok(html.length < 20_000, 'The fixture should leave room for profile text');

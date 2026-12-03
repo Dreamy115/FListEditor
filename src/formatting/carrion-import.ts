@@ -67,6 +67,13 @@ export function importCarrionSource(source: string, extension: string) {
       .map((line) => decompileFonts(line, false))
       .join('\n');
 
+  converter.remove(
+    (node) =>
+      node.classList.contains('quoteHeader') &&
+      node.parentElement?.tagName === 'BLOCKQUOTE' &&
+      node.parentElement.firstElementChild === node &&
+      node.textContent?.trim() === 'Quote:',
+  );
   converter.remove(['style', 'link']);
   const inlineTags: Record<string, string> = {
     S: 's',
