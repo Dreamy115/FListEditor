@@ -42,7 +42,7 @@ import path from 'node:path';
         '',
         '`<iframe>`',
         '',
-        '{icon:Ada}',
+        '{user:Ada}',
       ].join('\n'),
     );
     const frame = page.frameLocator('#preview iframe');
@@ -102,7 +102,7 @@ import path from 'node:path';
     });
     await page.fill(
       '#source',
-      '## Pilot\n\n{eicon:Wave Hello} {image:11|Portrait} {img:12|Local} {img:13|HTTP} {img:14|Missing}',
+      '## Pilot\n\n{eicon:Wave Hello} {icon|Another Casualty} {color:red|Red sample} {image:11|Portrait} {img:12|Local} {img:13|HTTP} {img:14|Missing}',
     );
     assert.equal(
       await frame.locator('img[alt="Wave Hello"]').getAttribute('src'),
@@ -112,7 +112,20 @@ import path from 'node:path';
       await frame.locator('img[alt="Portrait"]').getAttribute('src'),
       'https://example.com/image.png?a=1&b=2',
     );
-    assert.equal(await frame.locator('img').count(), 2);
+    assert.equal(await frame.locator('img').count(), 3);
+    const avatar = frame.locator('a[href="https://www.f-list.net/c/another%20casualty/"] img');
+    assert.equal(
+      await avatar.getAttribute('src'),
+      'https://static.f-list.net/images/avatar/another%20casualty.png',
+    );
+    for (const icon of [avatar, frame.locator('img[alt="Wave Hello"]')]) {
+      assert.equal(await icon.getAttribute('width'), '50');
+      assert.equal(await icon.getAttribute('height'), '50');
+    }
+    assert.equal(
+      await frame.getByText('Red sample').evaluate((el) => getComputedStyle(el).color),
+      'rgb(255, 68, 68)',
+    );
     assert.equal(await page.locator('#warningList li').count(), 3);
     assert.ok(
       (await page.locator('#warningList').textContent())!.includes('mapped to a local file'),

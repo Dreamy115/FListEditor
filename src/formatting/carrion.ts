@@ -33,7 +33,23 @@ const simple: Record<string, string> = {
   sub: 'sub',
 };
 
-function wrapper(tag: string, arg = ''): [string, string] {
+// F-List Default Blue palette. See docs/preview-themes.md.
+const flistColors: Record<string, string> = {
+  red: '#f44',
+  blue: '#1e90ff',
+  white: '#fff',
+  black: '#000',
+  yellow: '#ff0',
+  green: '#4f4',
+  pink: '#ffcbdb',
+  gray: '#d3d3d3',
+  orange: '#ffa500',
+  purple: '#e2afff',
+  brown: '#aa840c',
+  cyan: '#0ff',
+};
+
+function wrapper(tag: string, arg = '', nativeColor = false): [string, string] {
   if (Object.hasOwn(simple, tag)) return ['<' + simple[tag] + '>', '</' + simple[tag] + '>'];
   if (['left', 'right', 'center', 'justify'].includes(tag))
     return ['<div style="text-align: ' + tag + '">', '</div>'];
@@ -41,7 +57,14 @@ function wrapper(tag: string, arg = ''): [string, string] {
   if (tag === 'collapse')
     return ['<details><summary>' + escape(arg || 'Details') + '</summary>', '</details>'];
   if (tag === 'color' && /^(?:[a-z]+|#[a-f0-9]{3,8})$/i.test(arg))
-    return ['<span style="color: ' + arg + '">', '</span>'];
+    return [
+      '<span style="color: ' +
+        (!nativeColor && Object.hasOwn(flistColors, arg.toLowerCase())
+          ? flistColors[arg.toLowerCase()]
+          : arg) +
+        '">',
+      '</span>',
+    ];
   return ['', ''];
 }
 
@@ -66,15 +89,18 @@ function bbHtml(input: string) {
       const url = safeUrl(arg || plain);
       return url ? '<a href="' + escape(url) + '">' + body + '</a>' : body;
     }
-    if (tag === 'eicon' && /^[a-z0-9_ -]+$/i.test(plain) && plain.trim()) {
-      const name = encodeURIComponent(plain.toLowerCase());
-      return (
-        '<img src="https://static.f-list.net/images/eicon/' +
-        name +
-        '.gif" alt="' +
-        escape(plain) +
-        '">'
-      );
+    if ((tag === 'eicon' || tag === 'icon') && /^[a-z0-9_ -]+$/i.test(plain.trim())) {
+      const label = plain.trim();
+      const name = encodeURIComponent(label.toLowerCase());
+      const avatar = tag === 'icon';
+      const asset = avatar ? 'avatar/' + name + '.png' : 'eicon/' + name + '.gif';
+      const image =
+        '<img src="https://static.f-list.net/images/' +
+        asset +
+        '" width="50" height="50" alt="' +
+        escape(label) +
+        '">';
+      return avatar ? '<a href="https://www.f-list.net/c/' + name + '/">' + image + '</a>' : image;
     }
     if (tag === 'img') {
       const url = /^\d+$/.test(arg) ? mappedImageUrl(arg) : safeUrl(arg || plain);
@@ -94,7 +120,7 @@ md.inline.ruler.before('text', 'folio_macro', (state, silent) => {
   const color = rest.match(/^\{color:([a-z]+)\}/i);
   if (color) {
     length = color[0].length;
-    html = wrapper('color', color[1])[0];
+    html = wrapper('color', color[1], true)[0];
   } else if (rest.startsWith('{/color}')) {
     length = 8;
     html = '</span>';
@@ -255,7 +281,7 @@ export function carrionWarnings(source: string, mixed: boolean): Diagnostic[] {
     }
   }
   const tokens = mixed
-    ? /\{(user|icon):|\{(img|image):\s*(\d+)\s*(?=[|}])/gi
+    ? /\{(user):|\{(img|image):\s*(\d+)\s*(?=[|}])/gi
     : /\[([a-z][\w-]*)(?:=([^\]\n]+))?\]/gi;
   for (const m of text.matchAll(tokens)) {
     const tag = (m[1] || m[2]).toLowerCase();
@@ -272,7 +298,7 @@ export function carrionWarnings(source: string, mixed: boolean): Diagnostic[] {
             ' Map an HTTPS image URL to export it. Only its label is exported for now.',
         );
       }
-    } else if (['user', 'icon'].includes(tag))
+    } else if (tag === 'user')
       add(m.index, m[0], 'F-List ' + tag + ' has no native equivalent. Only its text is exported.');
     else if (!mixed && !allowedTags.has(tag))
       add(m.index, m[0], m[0] + ' is exported as literal text.');
