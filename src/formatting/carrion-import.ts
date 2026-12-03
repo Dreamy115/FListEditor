@@ -22,9 +22,14 @@ function hostedIcon(url: string | null, kind: 'avatar' | 'eicon') {
   }
 }
 
+function themeColor(element: HTMLElement) {
+  return Object.keys(flistColors).find((name) => element.classList.contains(name + 'Text'));
+}
+
 function folioColor(element: HTMLElement) {
   const style = element.style;
   const value = style.color || element.getAttribute('color') || '';
+  if (!value) return themeColor(element);
   const rgb = value.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/i);
   const hex = rgb
     ? '#' +
@@ -100,7 +105,9 @@ export function importCarrionSource(source: string, extension: string) {
   converter.addRule('folioStyles', {
     filter: (node) =>
       !['IMG', 'A', 'DETAILS', 'TABLE', 'STYLE', 'LINK'].includes(node.nodeName) &&
-      (node.hasAttribute('style') || node.hasAttribute('align')),
+      (node.hasAttribute('style') ||
+        node.hasAttribute('align') ||
+        themeColor(node as HTMLElement) !== undefined),
     replacement: (content, node) => {
       const element = node as HTMLElement;
       const tag = element.tagName.toLowerCase();

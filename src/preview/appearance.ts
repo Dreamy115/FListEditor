@@ -118,7 +118,7 @@ export function bindAppearanceControls() {
     state.data.previewFontSize = size;
     $('preview').style.fontSize = size === 'site' ? '' : size + 'px';
     $('previewPage').style.setProperty('--horizon-rem', (size === 'site' ? '16' : size) + 'px');
-    if (state.data.theme === 'carrion') refresh();
+    if (state.data.theme === 'carrion' || state.data.outputTarget === 'carrion') refresh();
     persist();
   });
 

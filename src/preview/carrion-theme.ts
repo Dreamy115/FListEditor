@@ -1,0 +1,141 @@
+import { flistColors } from '../formatting/carrion';
+
+const scope = '.folio-carrion-profile';
+const sheets = ['folioBaseStyles', 'folioHorizonStyles', 'folioFlistStyles', 'folioPreviewCss'];
+const cssColor = document.createElement('span').style;
+const palette = new Map(
+  Object.entries(flistColors).map(([name, value]) => {
+    cssColor.color = value;
+    return [cssColor.color, name];
+  }),
+);
+
+function scopedSelectors(selector: string) {
+  const selectors: string[] = [];
+  let depth = 0;
+  let quote = '';
+  let start = 0;
+  for (let i = 0; i < selector.length; i++) {
+    const char = selector[i];
+    if (char === '\\') {
+      i++;
+    } else if (quote) {
+      if (char === quote) quote = '';
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === '(' || char === '[') {
+      depth++;
+    } else if (char === ')' || char === ']') {
+      depth--;
+    } else if (char === ',' && !depth) {
+      selectors.push(selector.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  selectors.push(selector.slice(start).trim());
+  return selectors.map((part) => scope + ' ' + part).join(', ');
+}
+
+function scopeRules(rules: CSSRuleList, theme: string, custom: boolean): string {
+  return Array.from(rules, (rule) => {
+    if (rule.type === CSSRule.MEDIA_RULE || rule.type === CSSRule.SUPPORTS_RULE) {
+      const group = rule as CSSConditionRule;
+      const body = scopeRules(group.cssRules, theme, custom);
+      const kind = rule.type === CSSRule.MEDIA_RULE ? 'media' : 'supports';
+      return body ? '@' + kind + ' ' + group.conditionText + '{' + body + '}' : '';
+    }
+    if (rule.type !== CSSRule.STYLE_RULE) return '';
+    const style = rule as CSSStyleRule;
+    const selector = style.selectorText;
+    if (selector === ':root' || selector === ':root[data-flist-scheme="' + theme + '"]') {
+      // Only carry palette variables onto the profile root.
+      const colors = Array.from(style.style)
+        .filter((name) => name.startsWith('--flist-'))
+        .map((name) => name + ':' + style.style.getPropertyValue(name) + ';')
+        .join('');
+      return colors ? scope + '{' + colors + '}' : '';
+    }
+    if (!custom && !/\.(?:previewpage|description|bbcode)\b/.test(selector)) return '';
+    // Carrion disclosures use native details without the editor's JS state classes.
+    const native = selector
+      .replace(/\.collapsed\b/g, ':not([open])')
+      .replace(/\.bbcode-collapse-header-down\b/g, '.bbcode-collapse-header')
+      .replace(/\.bbcode-collapse-header-up\b/g, '.bbcode-collapse-header');
+    return scopedSelectors(native) + '{' + style.style.cssText + '}';
+  }).join('\n');
+}
+
+// Use the same scoped fragment in the preview, clipboard and profile download.
+export function themeCarrionProfile(html: string, theme: string, size: string) {
+  if (theme === 'carrion') return html;
+  const content = document.createElement('template');
+  content.innerHTML = html;
+  for (const details of content.content.querySelectorAll('details')) {
+    details.classList.add('bbcode-collapse');
+    const summary = details.querySelector(':scope > summary');
+    summary?.classList.add('bbcode-collapse-header');
+    const body = document.createElement('div');
+    body.className = 'bbcode-collapse-body';
+    const card = document.createElement('div');
+    card.className = 'card-body';
+    for (const child of [...details.childNodes]) if (child !== summary) card.append(child);
+    body.append(card);
+    details.append(body);
+  }
+  for (const el of content.content.querySelectorAll<HTMLElement>('[style]')) {
+    const color = palette.get(el.style.color);
+    if (color) {
+      el.classList.add(color + 'Text');
+      el.style.removeProperty('color');
+      if (!el.style.length) el.removeAttribute('style');
+    }
+    if (['left', 'center', 'right', 'justify'].includes(el.style.textAlign))
+      el.classList.add(el.style.textAlign + 'Text');
+    if (el.style.marginLeft === '2em') el.classList.add('indentText');
+  }
+  for (const img of content.content.querySelectorAll('img')) {
+    const src = img.getAttribute('src') ?? '';
+    if (src.startsWith('https://static.f-list.net/images/eicon/'))
+      img.classList.add('character-avatar', 'eicon');
+    else if (src.startsWith('https://static.f-list.net/images/avatar/'))
+      img.classList.add('character-avatar', 'icon');
+    else img.classList.add('inline-image');
+  }
+
+  const fontSize = size === 'site' ? (theme.startsWith('flist-') ? '12' : '16') : size;
+  const css = sheets
+    .map((id) => {
+      const owner = document.getElementById(id) as HTMLStyleElement | HTMLLinkElement | null;
+      return owner?.sheet ? scopeRules(owner.sheet.cssRules, theme, id === 'folioPreviewCss') : '';
+    })
+    .join('\n');
+  const defaults =
+    scope +
+    '{box-sizing:border-box;line-height:1.5;overflow-wrap:anywhere;}' +
+    scope +
+    ' .previewpage{box-sizing:border-box;min-height:0;--horizon-rem:' +
+    fontSize +
+    'px;}' +
+    scope +
+    ' .description{font-size:' +
+    fontSize +
+    'px;min-height:0;white-space:normal;}' +
+    scope +
+    ' .description .bbcode{white-space:normal;}' +
+    scope +
+    ' .previewpage .description details.bbcode-collapse{display:block;}' +
+    scope +
+    ' summary.bbcode-collapse-header{display:list-item;cursor:pointer;}' +
+    scope +
+    ' img{max-width:100%;}';
+  const themeClass = theme === 'default' ? '' : ' ' + theme.replace(/[^a-z0-9-]/gi, '');
+  return (
+    '<style>\n' +
+    (css + '\n' + defaults).replace(/<\/style/gi, '\\3c /style') +
+    '\n</style>\n<div class="folio-carrion-profile"><div class="previewpage' +
+    themeClass +
+    '"><div class="description"><div class="bbcode">' +
+    content.innerHTML +
+    '</div></div></div></div>'
+  );
+}

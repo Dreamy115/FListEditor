@@ -1,3 +1,4 @@
+import { themeCarrionProfile } from '../preview/carrion-theme';
 import { active } from '../app/active';
 import { carrionOutput, sanitizeCarrionHtml } from '../formatting/carrion';
 import { source } from '../app/dom';
@@ -163,12 +164,15 @@ export function addLine(text: string) {
   );
 }
 
+export function getCarrionOutput() {
+  const html = active().html
+    ? sanitizeCarrionHtml(source.value)
+    : carrionOutput(source.value, state.data.mixed);
+  return themeCarrionProfile(html, state.data.theme, state.data.previewFontSize);
+}
+
 export function getOutput() {
-  return state.data.outputTarget === 'carrion'
-    ? active().html
-      ? sanitizeCarrionHtml(source.value)
-      : carrionOutput(source.value, state.data.mixed)
-    : getCompiled();
+  return state.data.outputTarget === 'carrion' ? getCarrionOutput() : getCompiled();
 }
 
 export function getCompiled() {

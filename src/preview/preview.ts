@@ -15,7 +15,7 @@ import { errorMessage } from '../app/validation';
 import { source, $ } from '../app/dom';
 import { state } from '../app/state';
 import { syncHighlightScroll, updateActiveSyntax, updateLineNumbers } from '../editor/view';
-import { getCompiled } from '../editor/editing';
+import { getCarrionOutput, getCompiled } from '../editor/editing';
 import { locatedWarnings } from '../formatting/warnings';
 
 export function jumpToWarning(problem: FolioDiagnostic) {
@@ -98,17 +98,26 @@ export function refresh() {
   syncHighlightScroll();
   $('previewTitle').textContent = $('profileName').value.trim() || 'Untitled character';
   const preview = $('preview');
+  const carrionPreview = carrion || state.data.theme === 'carrion';
+  $('previewPage').classList.toggle(
+    'carrion-export-preview',
+    carrion && state.data.theme !== 'carrion',
+  );
   try {
     FolioPreview.update(
       preview,
       preview.closest('.frame')!,
-      state.data.theme === 'carrion'
-        ? html
-          ? sanitizeCarrionHtml(source.value)
-          : carrionOutput(source.value, state.data.mixed)
-        : bb,
-      state.data.theme === 'carrion' ? renderCarrion : renderBB,
-      (state.data.theme === 'carrion' ? 'carrion:' + state.data.previewFontSize + ':' : '') +
+      carrion
+        ? getCarrionOutput()
+        : state.data.theme === 'carrion'
+          ? html
+            ? sanitizeCarrionHtml(source.value)
+            : carrionOutput(source.value, state.data.mixed)
+          : bb,
+      carrionPreview ? renderCarrion : renderBB,
+      (carrionPreview
+        ? 'carrion:' + state.data.theme + ':' + state.data.previewFontSize + ':'
+        : '') +
         (state.templateSession
           ? state.templateSession.historyId
           : 'character:' + state.data.active),

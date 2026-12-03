@@ -317,6 +317,66 @@ import path from 'node:path';
     await page.click('#previewCssMenu summary');
     await page.click('#clearPreviewCss');
     assert.equal(await page.locator('#theme').inputValue(), 'folio-midnight');
+    await page.selectOption('#outputTarget', 'carrion');
+    await page.fill('#source', '## Portable theme\n\n:::collapse Read more\nBody\n:::');
+    for (const [theme, expected] of [
+      ['folio-parchment', 'rgb(245, 232, 201)'],
+      ['flist-blue', 'rgb(27, 68, 111)'],
+    ]) {
+      await page.selectOption('#theme', theme);
+      const themedCard = frame.locator('.folio-carrion-profile .previewpage');
+      assert.equal(
+        await themedCard.evaluate((el) => getComputedStyle(el).backgroundColor),
+        expected,
+      );
+      await frame.locator('summary').click();
+      assert.equal(await frame.locator('details').getAttribute('open'), '');
+      const request = page.waitForEvent('download');
+      await page.click('#downloadCode');
+      const exported = await request;
+      const stream = await exported.createReadStream();
+      const buffers: Buffer[] = [];
+      for await (const chunk of stream!) buffers.push(chunk);
+      const html = Buffer.concat(buffers).toString();
+      assert.ok(html.includes('class="folio-carrion-profile"'));
+      assert.ok(html.includes('<style>'));
+      const pasted = await browser.newPage();
+      try {
+        await pasted.setContent('<main><h2>Outside profile</h2>' + html + '</main>');
+        const exportedCard = pasted.locator('.folio-carrion-profile .previewpage');
+        assert.equal(
+          await exportedCard.evaluate((el) => getComputedStyle(el).backgroundColor),
+          expected,
+        );
+        assert.equal(
+          await pasted
+            .getByText('Outside profile')
+            .evaluate((el) => getComputedStyle(el).backgroundColor),
+          'rgba(0, 0, 0, 0)',
+        );
+      } finally {
+        await pasted.close();
+      }
+    }
+    await page.setInputFiles('#previewCssFile', {
+      name: 'carrion-custom.css',
+      mimeType: 'text/css',
+      buffer: Buffer.from(
+        '.previewpage {background:#123456} @media(min-width:1px){.description {letter-spacing:3px}}',
+      ),
+    });
+    const styledCard = frame.locator('.folio-carrion-profile .previewpage');
+    await frame.locator('.custom-css').waitFor();
+    assert.equal(
+      await styledCard.evaluate((el) => getComputedStyle(el).backgroundColor),
+      'rgb(18, 52, 86)',
+    );
+    assert.equal(
+      await frame.locator('.description').evaluate((el) => getComputedStyle(el).letterSpacing),
+      '3px',
+    );
+    await page.selectOption('#theme', 'carrion');
+    assert.equal(await frame.locator('.folio-carrion-profile').count(), 0);
     assert.deepEqual(errors, []);
     console.log(
       'Preview theme groups, examples, custom CSS scoping, persistence, PNG/HTML export and clearing passed',

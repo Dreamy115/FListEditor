@@ -6,7 +6,7 @@ export function renderCarrion(html: string) {
   frame.setAttribute('sandbox', 'allow-same-origin');
   frame.referrerPolicy = 'no-referrer';
   const size = document.getElementById('preview')?.style.fontSize || '16px';
-  const documentShell = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https:; style-src 'unsafe-inline' https:; font-src https:; base-uri 'none'; form-action 'none'"><style>
+  const documentShell = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline' https:; font-src https:; base-uri 'none'; form-action 'none'"><style>
     html { color-scheme: dark; background: #1a1a1a; }
     body { display: flow-root; margin: 0; color: #ddd; font: ${size}/1.6 system-ui,sans-serif; overflow-wrap: anywhere; }
     body > :first-child { margin-top: 0; }
