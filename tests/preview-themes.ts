@@ -318,16 +318,23 @@ import path from 'node:path';
     await page.click('#clearPreviewCss');
     assert.equal(await page.locator('#theme').inputValue(), 'folio-midnight');
     await page.selectOption('#outputTarget', 'carrion');
-    await page.fill('#source', '## Portable theme\n\n:::collapse Read more\nBody\n:::');
-    for (const [theme, expected] of [
-      ['folio-parchment', 'rgb(245, 232, 201)'],
-      ['flist-blue', 'rgb(27, 68, 111)'],
+    await page.fill(
+      '#source',
+      '## Portable theme\n\n> Quoted text\n\n:::collapse Read more\nBody\n:::\n\n<pre>Keep  spaces\n  and indentation</pre>',
+    );
+    for (const [theme, expected, font] of [
+      ['folio-parchment', 'rgb(245, 232, 201)', 'Georgia, serif'],
+      ['flist-blue', 'rgb(27, 68, 111)', 'Verdana, Helvetica, sans-serif'],
     ]) {
       await page.selectOption('#theme', theme);
       const themedCard = frame.locator('.folio-carrion-profile .previewpage');
       assert.equal(
         await themedCard.evaluate((el) => getComputedStyle(el).backgroundColor),
         expected,
+      );
+      assert.equal(
+        await frame.locator('blockquote').evaluate((el) => getComputedStyle(el).fontFamily),
+        font,
       );
       await frame.locator('summary').click();
       assert.equal(await frame.locator('details').getAttribute('open'), '');
@@ -340,6 +347,8 @@ import path from 'node:path';
       const html = Buffer.concat(buffers).toString();
       assert.ok(html.includes('class="folio-carrion-profile"'));
       assert.ok(html.includes('<style>'));
+      assert.ok(!/\n[\t ]*\n/.test(html.slice(0, html.indexOf('</style>'))));
+      assert.ok(html.includes('<pre>Keep  spaces\n  and indentation</pre>'));
       const pasted = await browser.newPage();
       try {
         await pasted.setContent('<main><h2>Outside profile</h2>' + html + '</main>');
@@ -362,7 +371,7 @@ import path from 'node:path';
       name: 'carrion-custom.css',
       mimeType: 'text/css',
       buffer: Buffer.from(
-        '.previewpage {background:#123456} @media(min-width:1px){.description {letter-spacing:3px}}',
+        '.previewpage {background:#123456; font-family: monospace} @media(min-width:1px){.description {letter-spacing:3px}}',
       ),
     });
     const styledCard = frame.locator('.folio-carrion-profile .previewpage');
@@ -375,8 +384,16 @@ import path from 'node:path';
       await frame.locator('.description').evaluate((el) => getComputedStyle(el).letterSpacing),
       '3px',
     );
+    assert.equal(
+      await frame.locator('blockquote').evaluate((el) => getComputedStyle(el).fontFamily),
+      'monospace',
+    );
     await page.selectOption('#theme', 'carrion');
     assert.equal(await frame.locator('.folio-carrion-profile').count(), 0);
+    assert.equal(
+      await frame.locator('blockquote').evaluate((el) => getComputedStyle(el).fontFamily),
+      'Georgia, serif',
+    );
     assert.deepEqual(errors, []);
     console.log(
       'Preview theme groups, examples, custom CSS scoping, persistence, PNG/HTML export and clearing passed',

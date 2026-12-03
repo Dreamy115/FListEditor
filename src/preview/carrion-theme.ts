@@ -62,12 +62,12 @@ function scopeRules(rules: CSSRuleList, theme: string, custom: boolean): string 
       .replace(/\.bbcode-collapse-header-down\b/g, '.bbcode-collapse-header')
       .replace(/\.bbcode-collapse-header-up\b/g, '.bbcode-collapse-header');
     return scopedSelectors(native) + '{' + style.style.cssText + '}';
-  }).join('\n');
+  }).join('');
 }
 
 // Use the same scoped fragment in the preview, clipboard and profile download.
 export function themeCarrionProfile(html: string, theme: string, size: string) {
-  if (theme === 'carrion') return html;
+  if (theme === 'carrion') return html.trim();
   const content = document.createElement('template');
   content.innerHTML = html;
   for (const details of content.content.querySelectorAll('details')) {
@@ -108,7 +108,7 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
       const owner = document.getElementById(id) as HTMLStyleElement | HTMLLinkElement | null;
       return owner?.sheet ? scopeRules(owner.sheet.cssRules, theme, id === 'folioPreviewCss') : '';
     })
-    .join('\n');
+    .join('');
   const defaults =
     scope +
     '{box-sizing:border-box;line-height:1.5;overflow-wrap:anywhere;}' +
@@ -130,12 +130,12 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
     ' img{max-width:100%;}';
   const themeClass = theme === 'default' ? '' : ' ' + theme.replace(/[^a-z0-9-]/gi, '');
   return (
-    '<style>\n' +
-    (css + '\n' + defaults).replace(/<\/style/gi, '\\3c /style') +
-    '\n</style>\n<div class="folio-carrion-profile"><div class="previewpage' +
+    '<style>' +
+    (css + defaults).replace(/<\/style/gi, '\\3c /style') +
+    '</style>\n<div class="folio-carrion-profile"><div class="previewpage' +
     themeClass +
     '"><div class="description"><div class="bbcode">' +
-    content.innerHTML +
+    content.innerHTML.trim() +
     '</div></div></div></div>'
   );
 }

@@ -114,7 +114,7 @@ export function refresh() {
             ? sanitizeCarrionHtml(source.value)
             : carrionOutput(source.value, state.data.mixed)
           : bb,
-      carrionPreview ? renderCarrion : renderBB,
+      carrionPreview ? (code) => renderCarrion(code, state.data.theme === 'carrion') : renderBB,
       (carrionPreview
         ? 'carrion:' + state.data.theme + ':' + state.data.previewFontSize + ':'
         : '') +

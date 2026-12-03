@@ -1,14 +1,14 @@
 // A separate document contains profile CSS, IDs, and links within the preview surface.
-export function renderCarrion(html: string) {
+export function renderCarrion(html: string, nativeAppearance: boolean) {
   const frame = document.createElement('iframe');
   frame.title = 'Carrion profile preview';
   frame.className = 'carrion-profile';
   frame.setAttribute('sandbox', 'allow-same-origin');
   frame.referrerPolicy = 'no-referrer';
   const size = document.getElementById('preview')?.style.fontSize || '16px';
-  const documentShell = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline' https:; font-src https:; base-uri 'none'; form-action 'none'"><style>
+  const carrionStyles = `
     html { color-scheme: dark; background: #1a1a1a; }
-    body { display: flow-root; margin: 0; color: #ddd; font: ${size}/1.6 system-ui,sans-serif; overflow-wrap: anywhere; }
+    body { color: #ddd; font: ${size}/1.6 system-ui,sans-serif; }
     body > :first-child { margin-top: 0; }
     body > :last-child { margin-bottom: 0; }
     a, summary { color: #60a5fa; }
@@ -23,6 +23,10 @@ export function renderCarrion(html: string) {
     blockquote > :first-child { margin-top: 0; }
     blockquote > :last-child { margin-bottom: 0; }
     hr { margin: 1em 0; border: 0; border-top: 1px solid #444; }
+    `;
+  const documentShell = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline' https:; font-src https:; base-uri 'none'; form-action 'none'"><style>
+    body { display: flow-root; margin: 0; overflow-wrap: anywhere; }
+    ${nativeAppearance ? carrionStyles : ''}
     </style><body>`;
   frame.srcdoc = documentShell;
   let latestHtml = html;
