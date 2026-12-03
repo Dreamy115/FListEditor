@@ -326,7 +326,8 @@ interface ImageMapping {
     get: (id: string) => records.get(id),
     findHttpsId: (url: string) => {
       for (const record of records.values())
-        if (record.kind === 'url' && record.url === url && url.startsWith('https://')) return record.id;
+        if (record.kind === 'url' && record.url === url && url.startsWith('https://'))
+          return record.id;
       return undefined;
     },
     get revision() {
