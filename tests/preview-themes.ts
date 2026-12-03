@@ -362,6 +362,7 @@ import path from 'node:path';
       };
       const list = themedCard.locator('.bbcode > ul');
       const liveList = await list.evaluate(listMetrics);
+      assert.deepEqual(liveList.slice(0, 2), ['0px', '0px']);
       const liveItem = await list.locator('li').first().evaluate(listMetrics);
       const liveNested = await list.locator('ol').evaluate(listMetrics);
 

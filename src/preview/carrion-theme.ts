@@ -302,11 +302,9 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
   const listScope = scope + ' .previewpage .description .bbcode ';
   const listSpacing = profile.content.querySelector('ul,ol')
     ? listScope +
-      ':where(ul,ol){margin:1em 0;padding:0;padding-inline-start:40px;list-style-position:outside}' +
+      ':where(ul,ol){margin:0;padding:0;padding-inline-start:40px;list-style-position:outside}' +
       listScope +
       ':where(li){display:list-item;margin:0;padding:0;font-size:inherit;line-height:inherit}' +
-      listScope +
-      ':where(li ul,li ol){margin-block:0}' +
       listScope +
       ':where(ol){list-style-type:decimal}' +
       listScope +
