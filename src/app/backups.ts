@@ -206,9 +206,12 @@ export function bindImportAndBackupControls() {
   $('importBtn').addEventListener('click', () =>
     $(state.data.outputTarget === 'carrion' ? 'carrionImport' : 'fileImport').click(),
   );
-  for (const id of ['fileImport', 'carrionImport'] as const) {
-    $(id).addEventListener('change', () => void importFile($(id), id === 'carrionImport'));
-  }
+  $('fileImport').addEventListener('change', (event) =>
+    importFile(event.target as HTMLInputElement, false),
+  );
+  $('carrionImport').addEventListener('change', (event) =>
+    importFile(event.target as HTMLInputElement, true),
+  );
 
   async function importFile(input: HTMLInputElement, carrion: boolean) {
     const file = input.files?.[0];
