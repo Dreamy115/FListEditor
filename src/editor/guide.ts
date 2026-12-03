@@ -317,8 +317,9 @@ export function toggleGuide(force?: boolean) {
 }
 
 export async function copyCode() {
-  const code = getOutput(),
-    carrion = state.data.outputTarget === 'carrion';
+  const carrion = state.data.outputTarget === 'carrion';
+  if (carrion) await globalThis.FolioLocalImages?.ready;
+  const code = getOutput();
   try {
     await navigator.clipboard.writeText(code);
     toast(carrion ? 'Carrion HTML copied' : 'BBCode copied. Paste into F-List!');

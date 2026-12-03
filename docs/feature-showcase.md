@@ -248,7 +248,7 @@ The link toolbar button inserts a labeled link.
 4. Use the mappings table to review, replace, or remove attachments.
 
 Click an image or image placeholder in the preview to edit its mapping. Keyboard: focus the image and press **Enter / Space**.
-Mappings persist locally and are shared across characters and templates. Mapping edits preserve source text and image IDs. Local files are embedded in HTML exports.
+Mappings persist locally and are shared across characters and templates. Mapping edits preserve source text and image IDs. Standalone preview HTML can embed local files. Carrion profile HTML uses HTTPS image mappings.
 :::
 
 :::collapse 08 / Unicode fonts, symbols & references
@@ -386,6 +386,6 @@ Text inside triple backticks.
 
 ## Carrion output and preview
 
-Choose **Carrion** in **Output** to copy or export profile HTML. Markdown headings retain all six levels. Tables and allowed HTML render in the Carrion preview. Click a blue section title to expand or collapse it. Nested sections open independently. BBCode headings become HTML headings, collapses become details sections, and alignment becomes inline CSS. F-List character links, icons, eicons, and numeric inline images export their text or label. Use a hosted image URL for Carrion images.
+Choose **Carrion** in **Output** to copy or export profile HTML. Markdown headings retain all six levels. Tables and allowed HTML render in the Carrion preview. Click a blue section title to expand or collapse it. Nested sections open independently. BBCode headings become HTML headings, collapses become details sections, and alignment becomes inline CSS. Eicons export as F-List-hosted GIFs. Numeric inline images export with their HTTPS mapping and use the source label as alt text. A local file, HTTP URL, or missing mapping produces a warning and exports only the label. Character links and avatar icons export their text.
 
 Choose **Profile appearance → Carrion** to preview a draft independently of the output selection. Open the warning count below the preview to show or hide compatibility warnings for either site. Carrion locks the editor to Markdown+. Selecting Carrion with a legacy BBCode draft open converts that draft to Markdown+.

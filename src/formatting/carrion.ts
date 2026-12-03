@@ -45,6 +45,13 @@ function wrapper(tag: string, arg = ''): [string, string] {
   return ['', ''];
 }
 
+function mappedImageUrl(id: string) {
+  const mapping = globalThis.FolioLocalImages?.get(id);
+  if (mapping?.kind !== 'url') return null;
+  const url = safeUrl(mapping.url);
+  return url?.startsWith('https://') ? url : null;
+}
+
 function bbHtml(input: string) {
   type Node = ReturnType<typeof parseBBCode>['children'][number];
   function render(node: Node): string {
@@ -59,8 +66,18 @@ function bbHtml(input: string) {
       const url = safeUrl(arg || plain);
       return url ? '<a href="' + escape(url) + '">' + body + '</a>' : body;
     }
+    if (tag === 'eicon' && /^[a-z0-9_ -]+$/i.test(plain) && plain.trim()) {
+      const name = encodeURIComponent(plain.toLowerCase());
+      return (
+        '<img src="https://static.f-list.net/images/eicon/' +
+        name +
+        '.gif" alt="' +
+        escape(plain) +
+        '">'
+      );
+    }
     if (tag === 'img') {
-      const url = safeUrl(arg || plain);
+      const url = /^\d+$/.test(arg) ? mappedImageUrl(arg) : safeUrl(arg || plain);
       return url ? '<img src="' + escape(url) + '" alt="' + escape(arg ? plain : '') + '">' : body;
     }
     const [open, close] = wrapper(tag, arg);
@@ -238,14 +255,24 @@ export function carrionWarnings(source: string, mixed: boolean): Diagnostic[] {
     }
   }
   const tokens = mixed
-    ? /\{(user|icon|eicon):|\{(img|image):(?=\d+[|}])/gi
+    ? /\{(user|icon):|\{(img|image):\s*(\d+)\s*(?=[|}])/gi
     : /\[([a-z][\w-]*)(?:=([^\]\n]+))?\]/gi;
   for (const m of text.matchAll(tokens)) {
     const tag = (m[1] || m[2]).toLowerCase();
-    if (
-      ['user', 'icon', 'eicon'].includes(tag) ||
-      (['img', 'image'].includes(tag) && (mixed || /^\d+$/.test(m[2] || '')))
-    )
+    const id = mixed ? m[3] : m[2];
+    if (['img', 'image'].includes(tag) && id && /^\d+$/.test(id)) {
+      if (!mappedImageUrl(id)) {
+        const local = globalThis.FolioLocalImages?.get(id)?.kind === 'file';
+        add(
+          m.index,
+          m[0],
+          'Image #' +
+            id +
+            (local ? ' is mapped to a local file.' : ' has no HTTPS image mapping.') +
+            ' Map an HTTPS image URL to export it. Only its label is exported for now.',
+        );
+      }
+    } else if (['user', 'icon'].includes(tag))
       add(m.index, m[0], 'F-List ' + tag + ' has no native equivalent. Only its text is exported.');
     else if (!mixed && !allowedTags.has(tag))
       add(m.index, m[0], m[0] + ' is exported as literal text.');

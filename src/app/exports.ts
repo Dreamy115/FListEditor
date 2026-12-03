@@ -148,8 +148,9 @@ export function bindExportControls() {
     });
   }
 
-  $('downloadCode').addEventListener('click', () => {
+  $('downloadCode').addEventListener('click', async () => {
     const carrion = state.data.outputTarget === 'carrion';
+    if (carrion) await globalThis.FolioLocalImages?.ready;
     download(getOutput(), slug() + (carrion ? '.carrion.html' : '.bbcode'));
     toast(carrion ? 'Carrion HTML exported' : 'BBCode exported');
   });

@@ -91,6 +91,32 @@ import path from 'node:path';
     assert.equal(await page.locator('#mixedMode').getAttribute('aria-pressed'), 'true');
     assert.equal(await frame.locator('h2').textContent(), 'Pilot');
     assert.equal(await frame.locator('summary').textContent(), 'More');
+    await page.evaluate(async () => {
+      await FolioLocalImages.ready;
+      const mappings = new Map([
+        ['11', { kind: 'url', url: 'https://example.com/image.png?a=1&b=2', alias: '' }],
+        ['12', { kind: 'file', url: 'data:image/png;base64,AAAA', alias: '' }],
+        ['13', { kind: 'url', url: 'http://example.com/image.png', alias: '' }],
+      ]);
+      FolioLocalImages.get = (id) => mappings.get(id);
+    });
+    await page.fill(
+      '#source',
+      '## Pilot\n\n{eicon:Wave Hello} {image:11|Portrait} {img:12|Local} {img:13|HTTP} {img:14|Missing}',
+    );
+    assert.equal(
+      await frame.locator('img[alt="Wave Hello"]').getAttribute('src'),
+      'https://static.f-list.net/images/eicon/wave%20hello.gif',
+    );
+    assert.equal(
+      await frame.locator('img[alt="Portrait"]').getAttribute('src'),
+      'https://example.com/image.png?a=1&b=2',
+    );
+    assert.equal(await frame.locator('img').count(), 2);
+    assert.equal(await page.locator('#warningList li').count(), 3);
+    assert.ok(
+      (await page.locator('#warningList').textContent())!.includes('mapped to a local file'),
+    );
     const exported = page.waitForEvent('download');
     await page.click('#downloadCode');
     const profile = await exported;
@@ -98,7 +124,11 @@ import path from 'node:path';
     const stream = await profile.createReadStream();
     const chunks: Buffer[] = [];
     for await (const chunk of stream!) chunks.push(chunk);
-    assert.ok(Buffer.concat(chunks).toString().includes('<h2>Pilot</h2>'));
+    const exportedHtml = Buffer.concat(chunks).toString();
+    assert.ok(exportedHtml.includes('<h2>Pilot</h2>'));
+    assert.ok(exportedHtml.includes('https://static.f-list.net/images/eicon/wave%20hello.gif'));
+    assert.ok(exportedHtml.includes('https://example.com/image.png?a=1&amp;b=2'));
+    assert.ok(!exportedHtml.includes('data:image'));
     await page.reload();
     assert.equal(await page.inputValue('#outputTarget'), 'carrion');
     assert.ok(await page.isChecked('#showFlistWarnings'));
