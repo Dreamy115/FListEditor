@@ -1,7 +1,7 @@
 import { $, source } from '../app/dom';
 import { state } from '../app/state';
 import { markdownToBB } from '../formatting/markdown';
-import { replaceRange, getCompiled } from './editing';
+import { replaceRange, getOutput } from './editing';
 import { toast } from '../app/notifications';
 
 // A searchable reference that stays inside the editor rather than blocking it.
@@ -317,10 +317,11 @@ export function toggleGuide(force?: boolean) {
 }
 
 export async function copyCode() {
-  const code = getCompiled();
+  const code = getOutput(),
+    carrion = state.data.outputTarget === 'carrion';
   try {
     await navigator.clipboard.writeText(code);
-    toast('BBCode copied. Paste into F-List!');
+    toast(carrion ? 'Carrion HTML copied' : 'BBCode copied. Paste into F-List!');
   } catch (e) {
     const box = document.createElement('textarea');
     box.value = code;
@@ -329,9 +330,13 @@ export async function copyCode() {
     box.select();
     try {
       document.execCommand('copy');
-      toast('BBCode copied');
+      toast(carrion ? 'Carrion HTML copied' : 'BBCode copied');
     } catch (error) {
-      toast('Use Export .bbcode to save your code');
+      toast(
+        carrion
+          ? 'Use Export Carrion HTML to save your code'
+          : 'Use Export .bbcode to save your code',
+      );
     }
     box.remove();
   }

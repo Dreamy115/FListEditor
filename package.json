@@ -14,6 +14,7 @@
     "build:entities": "node --import tsx scripts/build-entities.ts"
   },
   "devDependencies": {
+    "@types/markdown-it": "^14.2.0",
     "@types/node": "22.20.5",
     "esbuild": "0.28.2",
     "linkedom": "0.18.12",
@@ -25,5 +26,9 @@
   "engines": {
     "node": ">=22"
   },
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "dompurify": "^3.5.1",
+    "markdown-it": "^15.0.3"
+  }
 }

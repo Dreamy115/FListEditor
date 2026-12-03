@@ -1,3 +1,8 @@
+import { markdownToBB } from '../formatting/markdown';
+import { carrionDiagnosticSource, carrionOutput, carrionWarnings } from '../formatting/carrion';
+import { renderCarrion } from './carrion';
+import { setTheme } from './appearance';
+import { persist } from '../app/notifications';
 import { errorMessage } from '../app/validation';
 import { source, $ } from '../app/dom';
 import { state } from '../app/state';
@@ -48,13 +53,32 @@ export function updateWarnings(problems: (FolioDiagnostic | string)[]) {
       return item;
     }),
   );
-  if (!problems.length) details.open = false;
 }
 
 export function refresh() {
   state.diagnosticHover?.hide();
-  const bb = getCompiled(),
-    problems = locatedWarnings(source.value, state.data.mixed, bb);
+  const carrion = state.data.outputTarget === 'carrion';
+  $('outputTarget').value = carrion ? 'carrion' : 'flist';
+  const flistWarnings = ($('showFlistWarnings').checked = state.data.showFlistWarnings ?? !carrion);
+  const showCarrion = ($('showCarrionWarnings').checked =
+    state.data.showCarrionWarnings ?? carrion);
+  $('copyCode').textContent = carrion ? 'Copy Carrion HTML' : '▤  Copy BBCode';
+  $('downloadCode').textContent = carrion ? '↓ Export Carrion HTML' : '↓ Export .bbcode';
+  const bb = getCompiled();
+  const problems = locatedWarnings(source.value, state.data.mixed, bb).filter(
+    (issue) => flistWarnings || issue.severity !== 'warning',
+  );
+  if (carrion && state.data.mixed) {
+    const normalized = carrionDiagnosticSource(source.value);
+    if (normalized !== source.value) {
+      const shared = locatedWarnings(normalized, true, markdownToBB(normalized)).filter(
+        (issue) => issue.severity !== 'warning',
+      );
+      const compatibility = problems.filter((issue) => issue.severity === 'warning');
+      problems.splice(0, problems.length, ...shared, ...compatibility);
+    }
+  }
+  if (showCarrion) problems.push(...carrionWarnings(source.value, state.data.mixed));
   FolioSyntax.highlight($('sourceHighlight'), source.value, state.data.mixed, problems, {
     preferLiterals: state.data.preferLiterals !== false,
   });
@@ -66,9 +90,12 @@ export function refresh() {
     FolioPreview.update(
       preview,
       preview.closest('.frame')!,
-      bb,
-      renderBB,
-      state.templateSession ? state.templateSession.historyId : 'character:' + state.data.active,
+      state.data.theme === 'carrion' ? carrionOutput(source.value, state.data.mixed) : bb,
+      state.data.theme === 'carrion' ? renderCarrion : renderBB,
+      (state.data.theme === 'carrion' ? 'carrion:' + state.data.previewFontSize + ':' : '') +
+        (state.templateSession
+          ? state.templateSession.historyId
+          : 'character:' + state.data.active),
       globalThis.FolioLocalImages?.revision,
     );
   } catch (e) {
@@ -84,6 +111,18 @@ export function refresh() {
 }
 
 export function bindPreviewEvents() {
+  $('outputTarget').addEventListener('change', () => {
+    state.data.outputTarget = $('outputTarget').value === 'carrion' ? 'carrion' : 'flist';
+    state.data.theme = state.data.outputTarget === 'carrion' ? 'carrion' : 'flist-blue';
+    setTheme();
+    persist();
+  });
+  for (const key of ['showFlistWarnings', 'showCarrionWarnings'] as const)
+    $(key).addEventListener('change', () => {
+      state.data[key] = $(key).checked;
+      refresh();
+      persist();
+    });
   document.addEventListener('folio-images-changed', () => refresh());
 }
 

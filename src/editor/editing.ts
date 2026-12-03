@@ -1,3 +1,4 @@
+import { carrionOutput } from '../formatting/carrion';
 import { source } from '../app/dom';
 import { state } from '../app/state';
 import { markdownToBB } from '../formatting/markdown';
@@ -159,6 +160,12 @@ export function addLine(text: string) {
     s + lead.length + text.length,
     s + lead.length + text.length,
   );
+}
+
+export function getOutput() {
+  return state.data.outputTarget === 'carrion'
+    ? carrionOutput(source.value, state.data.mixed)
+    : getCompiled();
 }
 
 export function getCompiled() {

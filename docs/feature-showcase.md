@@ -383,3 +383,9 @@ Text inside triple backticks.
 - Full-app backups contain saved document data and settings. Session undo history, cursors, preview state, unsaved template edits, and image attachments are separate; retain image files alongside backups.
 - **Purge data:** confirms deletion of local characters, templates, settings, and image attachments, then resets the app.
 :::
+
+## Carrion output and preview
+
+Choose **Carrion** in **Output** to copy or export profile HTML. Markdown headings retain all six levels. Tables, nested collapsibles, and allowed HTML work in the Carrion preview. BBCode headings become HTML headings, collapses become details sections, and alignment becomes inline CSS. F-List character links, icons, eicons, and numeric inline images export their text or label. Use a hosted image URL for Carrion images.
+
+Choose **Profile appearance → Carrion** to preview a draft independently of the output selection. Open the warning count below the preview to show or hide compatibility warnings for either site. Selecting an output target leaves your editable source intact.

@@ -60,6 +60,9 @@ export interface AppElements {
   source: HTMLTextAreaElement;
   stats: HTMLSpanElement;
   saveStatus: HTMLSpanElement;
+  outputTarget: HTMLSelectElement;
+  showFlistWarnings: HTMLInputElement;
+  showCarrionWarnings: HTMLInputElement;
   copyCode: HTMLButtonElement;
   downloadCode: HTMLButtonElement;
   downloadMarkdown: HTMLButtonElement;

@@ -77,5 +77,5 @@ html[data-app-theme]:not([data-app-theme="folio"]) .source-diagnostic button{col
 html[data-app-theme]:not([data-app-theme="folio"]) .source-diagnostic button:hover{background:var(--ui-hover)}
 html[data-app-theme]:not([data-app-theme="folio"]) .source-diagnostic button:focus-visible{outline-color:var(--accent)}
 html[data-app-theme]:not([data-app-theme="folio"]) .source-diagnostic small{opacity:1;color:var(--muted)}
-html[data-app-theme]:not([data-app-theme="folio"]) #warningList{background:var(--ui-input);color:var(--text);border-color:var(--accent)}
+html[data-app-theme]:not([data-app-theme="folio"]) .warning-panel{background:var(--ui-input);color:var(--text);border-color:var(--accent)}
 html[data-app-theme]:not([data-app-theme="folio"]) #warningList button:hover,html[data-app-theme]:not([data-app-theme="folio"]) #warningList button:focus-visible{background:var(--ui-hover);outline-color:var(--accent)}

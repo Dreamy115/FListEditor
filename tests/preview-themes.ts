@@ -17,8 +17,69 @@ import path from 'node:path';
       await page
         .locator('#theme optgroup')
         .evaluateAll((nodes) => nodes.map((n) => (n as HTMLOptGroupElement).label)),
-      ['F-List site schemes', 'Horizon appearances', 'Folio appearances'],
+      ['F-List site schemes', 'Carrion site scheme', 'Horizon appearances', 'Folio appearances'],
     );
+    assert.equal(await page.inputValue('#outputTarget'), 'flist');
+    const original = await page.inputValue('#source');
+    await page.selectOption('#outputTarget', 'carrion');
+    assert.equal(await page.inputValue('#source'), original);
+    await page.fill(
+      '#source',
+      [
+        '### Pilot',
+        '',
+        ':::Dossier',
+        ':::Inner',
+        '{color:teal}**Nested**{/color}',
+        ':::',
+        ':::',
+        '',
+        '| Name | Rank |',
+        '| --- | --- |',
+        '| Ada | Major |',
+        '',
+        '<mark title="note" bogus="1">Ready</mark> <input>',
+        '',
+        '`<iframe>`',
+        '',
+        '{icon:Ada}',
+      ].join('\n'),
+    );
+    const frame = page.frameLocator('#preview iframe');
+    assert.equal(await frame.locator('h3').textContent(), 'Pilot');
+    assert.equal(await frame.locator('details details strong').textContent(), 'Nested');
+    assert.equal(await frame.locator('td').first().textContent(), 'Ada');
+    assert.equal(await frame.locator('mark').getAttribute('title'), 'note');
+    assert.equal(await frame.locator('mark').getAttribute('bogus'), null);
+    assert.equal(await frame.locator('input').count(), 0);
+    assert.equal(await frame.locator('code').textContent(), '<iframe>');
+    assert.equal(await page.locator('#warningList li').count(), 3);
+    await page.click('#warningCount');
+    await page.uncheck('#showCarrionWarnings');
+    assert.equal(await page.locator('#warningList li').count(), 0);
+    await page.check('#showFlistWarnings');
+    await page.check('#showCarrionWarnings');
+    await page.click('#warningCount');
+    await page.click('#bbMode');
+    await page.fill(
+      '#source',
+      '[heading]Pilot[/heading][collapse=More][b]Hello[/b][/collapse][eicon]wave[/eicon]',
+    );
+    assert.equal(await frame.locator('h2').textContent(), 'Pilot');
+    assert.equal(await frame.locator('summary').textContent(), 'More');
+    const exported = page.waitForEvent('download');
+    await page.click('#downloadCode');
+    const profile = await exported;
+    assert.ok(profile.suggestedFilename().endsWith('.carrion.html'));
+    const stream = await profile.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream!) chunks.push(chunk);
+    assert.ok(Buffer.concat(chunks).toString().includes('<h2>Pilot</h2>'));
+    await page.reload();
+    assert.equal(await page.inputValue('#outputTarget'), 'carrion');
+    assert.ok(await page.isChecked('#showFlistWarnings'));
+    await page.selectOption('#outputTarget', 'flist');
+    assert.equal(await page.locator('#preview iframe').count(), 0);
     const colors = [];
     for (const theme of ['folio-midnight', 'folio-parchment', 'folio-classified']) {
       await page.selectOption('#theme', theme);

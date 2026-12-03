@@ -40,7 +40,9 @@
     const fix = (label: string, replacement: string) => {
       result.fix = { label, start: problem.start, end: problem.end, text: replacement };
     };
-    if (message.startsWith('Invalid URL in ')) {
+    if (message.startsWith('Carrion:')) {
+      result.help = 'Use a supported HTML tag or Markdown equivalent in your Carrion profile.';
+    } else if (message.startsWith('Invalid URL in ')) {
       result.help = 'Use a complete HTTP or HTTPS address, including the scheme and hostname.';
       result.example = '[url=https://example.com]Link text[/url]';
     } else if (message.startsWith('Invalid name in ')) {

@@ -10,6 +10,9 @@ export interface AppData {
   customTemplates: ProfileRecord[];
   drafts: ProfileRecord[];
   active: string;
+  outputTarget?: 'flist' | 'carrion';
+  showFlistWarnings?: boolean;
+  showCarrionWarnings?: boolean;
   theme: string;
   /** Older backups omit custom sheets; callers treat absence as no custom CSS. */
   customPreviewCss?: string;

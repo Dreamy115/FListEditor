@@ -108,6 +108,13 @@ export function initializeAppState() {
           customTemplates: validateCustomTemplates(loaded.customTemplates),
           drafts: valid,
           active: valid.some((d) => d.id === loaded.active) ? String(loaded.active) : valid[0].id,
+          outputTarget: loaded.outputTarget === 'carrion' ? 'carrion' : 'flist',
+          showFlistWarnings:
+            typeof loaded.showFlistWarnings === 'boolean' ? loaded.showFlistWarnings : undefined,
+          showCarrionWarnings:
+            typeof loaded.showCarrionWarnings === 'boolean'
+              ? loaded.showCarrionWarnings
+              : undefined,
           editorTheme: ['folio', 'graphite', 'forest', 'paper'].includes(String(loaded.editorTheme))
             ? String(loaded.editorTheme)
             : 'folio',

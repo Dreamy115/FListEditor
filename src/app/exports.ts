@@ -3,7 +3,7 @@ import { state } from './state';
 import { refresh } from '../preview/preview';
 import { toast } from './notifications';
 import { active } from './active';
-import { getCompiled } from '../editor/editing';
+import { getOutput } from '../editor/editing';
 import { convertEntityPreference } from '../formatting/entity-preference';
 
 import { bbcodeToMarkdown } from '../formatting/bbcode';
@@ -149,8 +149,9 @@ export function bindExportControls() {
   }
 
   $('downloadCode').addEventListener('click', () => {
-    download(getCompiled(), slug() + '.bbcode');
-    toast('BBCode exported');
+    const carrion = state.data.outputTarget === 'carrion';
+    download(getOutput(), slug() + (carrion ? '.carrion.html' : '.bbcode'));
+    toast(carrion ? 'Carrion HTML exported' : 'BBCode exported');
   });
 
   $('downloadMarkdown').addEventListener('click', () => {

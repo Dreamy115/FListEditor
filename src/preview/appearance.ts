@@ -1,3 +1,4 @@
+import { refresh } from './preview';
 import { parsePreviewFontSize } from './preferences';
 import { source, $ } from '../app/dom';
 import { state } from '../app/state';
@@ -26,6 +27,7 @@ export function setTheme() {
     'previewpage' + (state.data.theme === 'default' ? '' : ' ' + state.data.theme);
   $('theme').value = state.data.theme;
   setPreviewFontSize();
+  if (state.editorLoaded) refresh();
 }
 
 export function setPreviewFontSize() {
@@ -116,6 +118,7 @@ export function bindAppearanceControls() {
     state.data.previewFontSize = size;
     $('preview').style.fontSize = size === 'site' ? '' : size + 'px';
     $('previewPage').style.setProperty('--horizon-rem', (size === 'site' ? '16' : size) + 'px');
+    if (state.data.theme === 'carrion') refresh();
     persist();
   });
 

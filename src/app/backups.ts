@@ -61,6 +61,11 @@ export function validateAppBackup(record: unknown): AppData {
     }
   }
   if (
+    (value.outputTarget !== undefined &&
+      !['flist', 'carrion'].includes(String(value.outputTarget))) ||
+    ['showFlistWarnings', 'showCarrionWarnings'].some(
+      (key) => key in value && typeof value[key] !== 'boolean',
+    ) ||
     !value.drafts.some((draft: { id: string }) => draft.id === value.active) ||
     typeof value.mixed !== 'boolean' ||
     typeof value.previewNoteDismissed !== 'boolean' ||

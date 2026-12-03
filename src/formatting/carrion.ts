@@ -1,0 +1,254 @@
+import MarkdownIt from 'markdown-it';
+import DOMPurify from 'dompurify';
+import { parseBBCode, allowedTags } from './bbcode';
+import { inlineMarkdown } from './inline';
+import { markdownToBBSource } from './markdown';
+import { macroBlockNames } from './tags';
+import { safeUrl } from './urls';
+import { warningSource } from './warnings';
+import type { Diagnostic } from '../app/types';
+
+// Carrion profile editor allowlists. Its public syntax reference is at carrion.chat/reference/.
+const tags =
+  'a abbr article aside big blockquote br code dd del details div dl dt em figcaption figure footer h1 h2 h3 h4 h5 h6 header hgroup hr img li link mark marquee nav ol p pre s section small span strong style sub summary sup table tbody td th thead tr u ul'.split(
+    ' ',
+  );
+const attributes =
+  'align alt behavior class colspan crossorigin direction height href id loading loop name open referrerpolicy rel reversed rowspan scrollamount scrolldelay src start style target title type valign value width'.split(
+    ' ',
+  );
+const md = new MarkdownIt({ html: true, breaks: true });
+const escape = md.utils.escapeHtml;
+const simple: Record<string, string> = {
+  b: 'strong',
+  i: 'em',
+  quote: 'blockquote',
+  heading: 'h2',
+  noparse: 'code',
+  s: 's',
+  u: 'u',
+  big: 'big',
+  small: 'small',
+  sup: 'sup',
+  sub: 'sub',
+};
+
+function wrapper(tag: string, arg = ''): [string, string] {
+  if (Object.hasOwn(simple, tag)) return ['<' + simple[tag] + '>', '</' + simple[tag] + '>'];
+  if (['left', 'right', 'center', 'justify'].includes(tag))
+    return ['<div style="text-align: ' + tag + '">', '</div>'];
+  if (tag === 'indent') return ['<div style="margin-left: 2em">', '</div>'];
+  if (tag === 'collapse')
+    return ['<details><summary>' + escape(arg || 'Details') + '</summary>', '</details>'];
+  if (tag === 'color' && /^(?:[a-z]+|#[a-f0-9]{3,8})$/i.test(arg))
+    return ['<span style="color: ' + arg + '">', '</span>'];
+  return ['', ''];
+}
+
+function bbHtml(input: string) {
+  type Node = ReturnType<typeof parseBBCode>['children'][number];
+  function render(node: Node): string {
+    if (node.text !== undefined) return escape(node.text).replace(/\n/g, '<br>\n');
+    const body = node.children.map(render).join('');
+    const tag = node.tag || '',
+      arg = node.param || '';
+    if (node.unclosed) return escape(node.open || '') + body;
+    if (tag === 'hr') return '<hr>';
+    const plain = node.children.map((n) => n.text ?? '').join('');
+    if (tag === 'url') {
+      const url = safeUrl(arg || plain);
+      return url ? '<a href="' + escape(url) + '">' + body + '</a>' : body;
+    }
+    if (tag === 'img') {
+      const url = safeUrl(arg || plain);
+      return url ? '<img src="' + escape(url) + '" alt="' + escape(arg ? plain : '') + '">' : body;
+    }
+    const [open, close] = wrapper(tag, arg);
+    return open + body + close;
+  }
+  return render(parseBBCode(input));
+}
+
+// Inline rules run after Markdown has identified code spans and escaped delimiters.
+md.inline.ruler.before('text', 'folio_macro', (state, silent) => {
+  const rest = state.src.slice(state.pos, state.posMax);
+  let length = 0,
+    html = '';
+  const color = rest.match(/^\{color:([a-z]+)\}/i);
+  if (color) {
+    length = color[0].length;
+    html = wrapper('color', color[1])[0];
+  } else if (rest.startsWith('{/color}')) {
+    length = 8;
+    html = '</span>';
+  } else if (rest.startsWith('++')) {
+    const end = rest.indexOf('++', 2);
+    if (end <= 2) return false;
+    length = end + 2;
+    html = '<u>' + md.renderInline(rest.slice(2, end)) + '</u>';
+  } else {
+    if (!/^\{[a-z]+[:|}]/i.test(rest)) return false;
+    let depth = 0;
+    for (let i = 0; i < rest.length && rest[i] !== '\n'; i++) {
+      if (rest[i] === '\\') {
+        i++;
+        continue;
+      }
+      if (rest[i] === '{') depth++;
+      if (rest[i] === '}' && --depth === 0) {
+        length = i + 1;
+        break;
+      }
+    }
+    if (!length) return false;
+    const macro = rest.slice(0, length);
+    const compiled = inlineMarkdown(macro);
+    if (compiled === macro) return false;
+    const customColor = macro.match(/^\{color:([a-z]+|#[\da-f]{3,8})\|([\s\S]*)\}$/i);
+    html = customColor
+      ? wrapper('color', customColor[1])[0] + md.renderInline(customColor[2]) + '</span>'
+      : bbHtml(compiled);
+  }
+  if (!silent) state.push('html_inline', '', 0).content = html;
+  state.pos += length;
+  return true;
+});
+
+// Parse delimiters as block tokens so nested lists, tables and fences keep Markdown semantics.
+md.block.ruler.before(
+  'fence',
+  'carrion_section',
+  (state, start, end, silent) => {
+    const line = (i: number) => state.src.slice(state.bMarks[i] + state.tShift[i], state.eMarks[i]);
+    const match = line(start).match(/^:::(.+?)\s*$/);
+    if (!match) return false;
+    if (silent) return true;
+    const title = match[1].trim(),
+      [name, ...args] = title.split(/\s+/);
+    const known = macroBlockNames.has(name);
+    const [open, close] = known ? wrapper(name, args.join(' ')) : wrapper('collapse', title);
+    let stop = start + 1,
+      depth = 1,
+      fence = '';
+    for (; stop < end; stop++) {
+      const text = line(stop).trim();
+      if (fence) {
+        if (
+          text[0] === fence[0] &&
+          text.length >= fence.length &&
+          [...text].every((c) => c === fence[0])
+        )
+          fence = '';
+        continue;
+      }
+      const marker = text.match(/^(`{3,}|~{3,})/);
+      if (marker) {
+        fence = marker[1];
+        continue;
+      }
+      if (/^:::.+/.test(text)) depth++;
+      if (text === ':::' && --depth === 0) break;
+    }
+    if (name === 'font')
+      state.push('html_block', '', 0).content = bbHtml(
+        markdownToBBSource(
+          state.src.slice(state.bMarks[start], state.eMarks[Math.min(end - 1, stop)]),
+        ),
+      );
+    else {
+      state.push('html_block', '', 0).content = open;
+      state.md.block.tokenize(state, start + 1, stop);
+      state.push('html_block', '', 0).content = close;
+    }
+    state.line = Math.min(stop + 1, end);
+    return true;
+  },
+  { alt: ['paragraph', 'blockquote'] },
+);
+
+export function carrionOutput(source: string, mixed: boolean): string {
+  const html = mixed ? md.render(source) : bbHtml(source);
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: tags,
+    ALLOWED_ATTR: attributes,
+    ALLOW_DATA_ATTR: false,
+    ALLOW_ARIA_ATTR: false,
+    FORCE_BODY: true,
+  });
+}
+
+// Exclude Carrion-native syntax from the Markdown+ error pass while preserving source offsets.
+export function carrionDiagnosticSource(source: string) {
+  const blank = (value: string) => value.replace(/[^\n]/g, ' ');
+  return source
+    .replace(/<(style|pre|code)\b[^>]*>[\s\S]*?<\/\1>/gi, blank)
+    .replace(/\{(?:color:[a-z]+|\/color)\}/gi, blank)
+    .replace(/^([ \t]*:::)([^\n]+)$/gm, (line, lead: string, body: string) => {
+      // A native titled section has the same nesting rules as a Folio formatting block.
+      if (macroBlockNames.has(body.trim().split(/\s+/)[0])) return line;
+      return lead + 'b' + ' '.repeat(body.length - 1);
+    });
+}
+
+export function carrionWarnings(source: string, mixed: boolean): Diagnostic[] {
+  const issues: Diagnostic[] = [];
+  const withoutExamples = mixed
+    ? source.replace(/^ {0,3}(~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1~*[ \t]*$|(?![\s\S]))/gm, (value) =>
+        value.replace(/[^\n]/g, ' '),
+      )
+    : source;
+  const text = warningSource(withoutExamples, mixed);
+  const add = (start: number, token: string, message: string) =>
+    issues.push({
+      start,
+      end: start + token.length,
+      line: source.slice(0, start).split('\n').length,
+      severity: 'warning',
+      message: 'Carrion: ' + message,
+    });
+  if (mixed)
+    for (const m of text.matchAll(/<([a-z][\w-]*)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)) {
+      if (!tags.includes(m[1].toLowerCase())) {
+        add(m.index, m[0], '<' + m[1] + '> is removed on save.');
+        continue;
+      }
+      for (const a of m[2].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g)) {
+        if (!attributes.includes(a[1].toLowerCase()))
+          add(
+            m.index + 1 + m[1].length + a.index,
+            a[1],
+            a[1] + ' is removed from <' + m[1] + '> on save.',
+          );
+      }
+    }
+  if (mixed) {
+    const lower = text.toLowerCase();
+    // In Markdown+ a bracket label can be a link. Only flag explicit BBCode pairs here.
+    for (const m of text.matchAll(/(?<!\\)\[([a-z][\w-]*)(?:=[^\]\n]+)?\](?!\()/gi)) {
+      if (
+        allowedTags.has(m[1].toLowerCase()) &&
+        lower.includes('[/' + m[1].toLowerCase() + ']', m.index + m[0].length)
+      )
+        add(
+          m.index,
+          m[0],
+          m[0] +
+            ' is literal in Markdown+. Use Markdown or switch to BBCode source for conversion.',
+        );
+    }
+  }
+  const tokens = mixed
+    ? /\{(user|icon|eicon):|\{(img|image):(?=\d+[|}])/gi
+    : /\[([a-z][\w-]*)(?:=([^\]\n]+))?\]/gi;
+  for (const m of text.matchAll(tokens)) {
+    const tag = (m[1] || m[2]).toLowerCase();
+    if (
+      ['user', 'icon', 'eicon'].includes(tag) ||
+      (['img', 'image'].includes(tag) && (mixed || /^\d+$/.test(m[2] || '')))
+    )
+      add(m.index, m[0], 'F-List ' + tag + ' has no native equivalent. Only its text is exported.');
+    else if (!mixed && !allowedTags.has(tag))
+      add(m.index, m[0], m[0] + ' is exported as literal text.');
+  }
+  return issues;
+}
