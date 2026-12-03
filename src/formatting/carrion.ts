@@ -3,6 +3,7 @@ import DOMPurify from 'dompurify';
 import { parseBBCode, allowedTags } from './bbcode';
 import { inlineMarkdown } from './inline';
 import { markdownToBBSource } from './markdown';
+import { compileCollapseTitle } from './fonts';
 import { macroBlockNames } from './tags';
 import { safeUrl } from './urls';
 import { warningSource } from './warnings';
@@ -34,7 +35,7 @@ const simple: Record<string, string> = {
 };
 
 // F-List Default Blue palette. See docs/preview-themes.md.
-const flistColors: Record<string, string> = {
+export const flistColors: Record<string, string> = {
   red: '#f44',
   blue: '#1e90ff',
   white: '#fff',
@@ -55,7 +56,10 @@ function wrapper(tag: string, arg = '', nativeColor = false): [string, string] {
     return ['<div style="text-align: ' + tag + '">', '</div>'];
   if (tag === 'indent') return ['<div style="margin-left: 2em">', '</div>'];
   if (tag === 'collapse')
-    return ['<details><summary>' + escape(arg || 'Details') + '</summary>', '</details>'];
+    return [
+      '<details><summary>' + escape(compileCollapseTitle(arg || 'Details')) + '</summary>',
+      '</details>',
+    ];
   if (tag === 'color' && /^(?:[a-z]+|#[a-f0-9]{3,8})$/i.test(arg))
     return [
       '<span style="color: ' +
@@ -89,6 +93,14 @@ function bbHtml(input: string) {
       const url = safeUrl(arg || plain);
       return url ? '<a href="' + escape(url) + '">' + body + '</a>' : body;
     }
+    if (tag === 'user' && /^[a-z0-9_ -]+$/i.test(plain.trim()))
+      return (
+        '<a href="https://www.f-list.net/c/' +
+        encodeURIComponent(plain.trim().toLowerCase()) +
+        '/">' +
+        body +
+        '</a>'
+      );
     if ((tag === 'eicon' || tag === 'icon') && /^[a-z0-9_ -]+$/i.test(plain.trim())) {
       const label = plain.trim();
       const name = encodeURIComponent(label.toLowerCase());
@@ -290,11 +302,11 @@ export function carrionWarnings(source: string, mixed: boolean): Diagnostic[] {
     }
   }
   const tokens = mixed
-    ? /\{(user):|\{(img|image):\s*(\d+)\s*(?=[|}])/gi
+    ? /\{(img|image):\s*(\d+)\s*(?=[|}])/gi
     : /\[([a-z][\w-]*)(?:=([^\]\n]+))?\]/gi;
   for (const m of text.matchAll(tokens)) {
-    const tag = (m[1] || m[2]).toLowerCase();
-    const id = mixed ? m[3] : m[2];
+    const tag = m[1].toLowerCase();
+    const id = m[2];
     if (['img', 'image'].includes(tag) && id && /^\d+$/.test(id)) {
       if (!mappedImageUrl(id)) {
         const local = globalThis.FolioLocalImages?.get(id)?.kind === 'file';
@@ -307,9 +319,7 @@ export function carrionWarnings(source: string, mixed: boolean): Diagnostic[] {
             ' Map an HTTPS image URL to export it. Only its label is exported for now.',
         );
       }
-    } else if (tag === 'user')
-      add(m.index, m[0], 'F-List ' + tag + ' has no native equivalent. Only its text is exported.');
-    else if (!mixed && !allowedTags.has(tag))
+    } else if (!mixed && !allowedTags.has(tag))
       add(m.index, m[0], m[0] + ' is exported as literal text.');
   }
   return issues;

@@ -67,6 +67,7 @@ declare var FolioScreenshot: {
 declare var FolioLocalImages: {
   readonly revision: number;
   ready: Promise<void>;
+  findHttpsId?(url: string): string | undefined;
   get(id: string): { url: string; alias: string; kind: string } | undefined;
   pick(): Promise<string | null>;
   clear(): Promise<void>;

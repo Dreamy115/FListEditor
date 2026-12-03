@@ -83,7 +83,7 @@ import path from 'node:path';
     assert.equal(await frame.locator('mark').getAttribute('bogus'), null);
     assert.equal(await frame.locator('input').count(), 0);
     assert.equal(await frame.locator('code').textContent(), '<iframe>');
-    assert.equal(await page.locator('#warningList li').count(), 3);
+    assert.equal(await page.locator('#warningList li').count(), 2);
     await page.click('#warningCount');
     await page.uncheck('#showCarrionWarnings');
     assert.equal(await page.locator('#warningList li').count(), 0);
@@ -111,7 +111,10 @@ import path from 'node:path';
     assert.equal(await layer.locator('.syntax-html-attribute').textContent(), 'title');
     assert.equal(await layer.locator('.syntax-html-value').textContent(), '"two > one"');
     assert.equal(await layer.locator('.syntax-literal').textContent(), '<!-- note -->');
-    assert.equal((await layer.textContent())?.slice(0, -1), '<h2 title="two > one">HTML edit</h2>\n<!-- note -->');
+    assert.equal(
+      (await layer.textContent())?.slice(0, -1),
+      '<h2 title="two > one">HTML edit</h2>\n<!-- note -->',
+    );
     await page.fill('#source', '<h2>HTML edit</h2><p>**Literal**</p>');
     await page.waitForFunction(() => {
       const data = JSON.parse(localStorage.getItem('folio-f-list-studio-v1') ?? '{}');
@@ -135,10 +138,12 @@ import path from 'node:path';
         ['13', { kind: 'url', url: 'http://example.com/image.png', alias: '' }],
       ]);
       FolioLocalImages.get = (id) => mappings.get(id);
+      FolioLocalImages.findHttpsId = (url) =>
+        [...mappings].find(([, image]) => image.kind === 'url' && image.url === url)?.[0];
     });
     await page.fill(
       '#source',
-      '## Pilot\n\n{eicon:Wave Hello} {icon|Another Casualty} {color:red|Red sample} {image:11|Portrait} {img:12|Local} {img:13|HTTP} {img:14|Missing}',
+      '## Pilot\n\n{eicon:Wave Hello} {icon|Another Casualty} {color:red|Red sample} {image:11|Portrait} {img:12|Local} {img:13|HTTP} {img:14|Missing} {user:Example}',
     );
     assert.equal(
       await frame.locator('img[alt="Wave Hello"]').getAttribute('src'),
@@ -178,13 +183,25 @@ import path from 'node:path';
     assert.ok(exportedHtml.includes('https://static.f-list.net/images/eicon/wave%20hello.gif'));
     assert.ok(exportedHtml.includes('https://example.com/image.png?a=1&amp;b=2'));
     assert.ok(!exportedHtml.includes('data:image'));
+    await page.click('#bbMode');
+    await page.click('#mixedMode');
+    const roundTrip = await page.inputValue('#source');
+    for (const macro of [
+      '{img:11|Portrait}',
+      '{eicon:wave hello}',
+      '{icon:another casualty}',
+      '{color:red|Red sample}',
+      '{user:Example}',
+    ]) {
+      assert.ok(roundTrip.includes(macro), roundTrip);
+    }
     await page.reload();
     assert.equal(await page.inputValue('#outputTarget'), 'carrion');
     assert.ok(await page.isChecked('#showFlistWarnings'));
     for (const [filename, body] of [
       [
         'profile.html',
-        '<h2>Imported</h2><details><summary>Dossier</summary><p><strong>Notes</strong></p></details><div style="text-align: center">Centered</div>',
+        '<h2>Imported</h2><details><summary>Dossier</summary><p><strong>Notes</strong></p></details><div style="text-align: center">Centered</div><p><span style="color: #ff4444">Warm</span> <sup>Up</sup></p><table><tr><th>Label</th></tr><tr><td>Value</td></tr></table><a href="https://www.f-list.net/c/example/"><img src="https://static.f-list.net/images/avatar/example.png" width="50" height="50"></a><img src="https://static.f-list.net/images/eicon/wave.gif" width="50" height="50">',
       ],
       ['profile.txt', '<h2>Imported</h2>'],
       ['profile.md', '## Imported\n\n:::center\n**Notes**\n:::'],
@@ -199,7 +216,24 @@ import path from 'node:path';
       assert.ok(imported.startsWith('## Imported'));
       if (filename.endsWith('.html')) {
         assert.ok(imported.includes(':::collapse Dossier\n**Notes**'));
-        assert.ok(imported.includes('style="text-align: center"'));
+        for (const snippet of [
+          ':::center\nCentered',
+          '{color:red|Warm}',
+          '{sup|Up}',
+          '| Label |',
+          '{icon:example}',
+          '{eicon:wave}',
+        ]) {
+          assert.ok(imported.includes(snippet), imported);
+        }
+        assert.ok(!/<[a-z]/i.test(imported));
+        await page.click('#bbMode');
+        assert.equal(await frame.locator('table td').textContent(), 'Value');
+        await page.selectOption('#outputTarget', 'flist');
+        assert.ok((await page.inputValue('#source')).includes('{icon:example}'));
+        await page.click('#bbMode');
+        assert.ok((await page.inputValue('#source')).includes('[center]Centered[/center]'));
+        await page.selectOption('#outputTarget', 'carrion');
       }
       if (filename.endsWith('.md')) assert.ok(imported.includes(':::collapse center\n**Notes**'));
       assert.equal(await frame.locator('h2').textContent(), 'Imported');
