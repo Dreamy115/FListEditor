@@ -4,6 +4,7 @@ export interface ProfileRecord {
   name: string;
   content: string;
   mixed?: boolean;
+  html?: boolean;
 }
 /** Saved settings and records, including optional preferences in older backups. */
 export interface AppData {
@@ -27,6 +28,7 @@ export interface AppData {
 }
 /** One undo step, including selection and display preference. */
 export interface EditorSnapshot {
+  html?: boolean;
   content: string;
   mixed: boolean;
   preferLiterals: boolean;
@@ -43,6 +45,7 @@ export interface EditorContext {
 }
 /** A template draft may be cached before its return target is assigned. */
 export interface TemplateSession extends EditorContext {
+  html?: boolean;
   key: string;
   id: string | null;
   name: string;

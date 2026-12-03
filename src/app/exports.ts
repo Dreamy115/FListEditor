@@ -1,3 +1,4 @@
+import { importCarrionSource } from '../formatting/carrion-import';
 import { $, source } from './dom';
 import { state } from './state';
 import { refresh } from '../preview/preview';
@@ -157,12 +158,14 @@ export function bindExportControls() {
 
   $('downloadMarkdown').addEventListener('click', () => {
     download(
-      state.data.mixed
-        ? source.value
-        : convertEntityPreference(
-            bbcodeToMarkdown(source.value, true),
-            state.data.preferLiterals !== false,
-          ),
+      active().html
+        ? importCarrionSource(source.value, 'html')
+        : state.data.mixed
+          ? source.value
+          : convertEntityPreference(
+              bbcodeToMarkdown(source.value, true),
+              state.data.preferLiterals !== false,
+            ),
       slug() + '.md',
       'text/markdown;charset=utf-8',
     );

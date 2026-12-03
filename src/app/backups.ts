@@ -63,7 +63,8 @@ export function validateAppBackup(record: unknown): AppData {
         typeof item.name !== 'string' ||
         typeof item.content !== 'string' ||
         item.content.length > 1500000 ||
-        ('mixed' in item && typeof item.mixed !== 'boolean')
+        ('mixed' in item && typeof item.mixed !== 'boolean') ||
+        (item.html !== undefined && typeof item.html !== 'boolean')
       )
         throw Error('Invalid character or template');
       ids.add(item.id);
@@ -269,6 +270,7 @@ export function bindImportAndBackupControls() {
       $('profileName').value = active().name;
       source.value = str;
       active().content = str;
+      active().html = undefined;
       if (typeof mixed === 'boolean') state.data.mixed = mixed;
       updateMode();
       syncFromEditor();

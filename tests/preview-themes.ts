@@ -90,7 +90,7 @@ import path from 'node:path';
     await page.check('#showFlistWarnings');
     await page.check('#showCarrionWarnings');
     await page.click('#warningCount');
-    assert.ok(await page.isDisabled('#bbMode'));
+    assert.equal(await page.locator('#bbMode').textContent(), 'HTML');
     await page.selectOption('#outputTarget', 'flist');
     await page.click('#bbMode');
     await page.fill(
@@ -98,10 +98,26 @@ import path from 'node:path';
       '[heading]Pilot[/heading][collapse=More][b]Hello[/b][/collapse][eicon]wave[/eicon]',
     );
     await page.selectOption('#outputTarget', 'carrion');
-    assert.ok(await page.isDisabled('#bbMode'));
+    assert.equal(await page.locator('#bbMode').textContent(), 'HTML');
     assert.equal(await page.locator('#mixedMode').getAttribute('aria-pressed'), 'true');
     assert.equal(await frame.locator('h2').textContent(), 'Pilot');
     assert.equal(await frame.locator('summary').textContent(), 'More');
+    await page.click('#bbMode');
+    assert.ok((await page.inputValue('#source')).includes('<h2>Pilot</h2>'));
+    await page.fill('#source', '<h2>HTML edit</h2><p>**Literal**</p>');
+    assert.equal(await frame.locator('p').textContent(), '**Literal**');
+    await page.waitForFunction(() => {
+      const data = JSON.parse(localStorage.getItem('folio-f-list-studio-v1') ?? '{}');
+      return data.drafts
+        ?.find((draft: { id: string }) => draft.id === data.active)
+        ?.content.includes('HTML edit');
+    });
+    await page.reload();
+    assert.equal(await page.locator('#bbMode').getAttribute('aria-pressed'), 'true');
+    await page.selectOption('#outputTarget', 'flist');
+    assert.equal(await page.locator('#mixedMode').getAttribute('aria-pressed'), 'true');
+    assert.ok((await page.inputValue('#source')).startsWith('## HTML edit'));
+    await page.selectOption('#outputTarget', 'carrion');
     await page.evaluate(async () => {
       await FolioLocalImages.ready;
       const mappings = new Map([

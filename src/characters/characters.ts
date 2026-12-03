@@ -1,3 +1,4 @@
+import { importCarrionSource } from '../formatting/carrion-import';
 import { convertSourceMode } from '../editor/mode';
 import { storeNewCharacter } from '../app/notifications';
 import { $, source } from '../app/dom';
@@ -58,6 +59,7 @@ export function cloneCharacter(id: string) {
     name: uniqueCharacterName(cloneName(original.name, state.data.drafts)),
     content: original.content,
     mixed,
+    html: original.html,
   };
   if (!storeNewCharacter(copy)) return;
   loadDraft(copy.id);
@@ -184,7 +186,9 @@ export function loadDraft(id: string) {
   const h = editHistories.get(id);
   if (
     h &&
-    (h.states[h.index].content !== source.value || h.states[h.index].mixed !== state.data.mixed)
+    (h.states[h.index].content !== source.value ||
+      h.states[h.index].mixed !== state.data.mixed ||
+      h.states[h.index].html !== d.html)
   )
     editHistories.delete(id);
   refreshUndoButtons();
@@ -194,24 +198,31 @@ export function loadDraft(id: string) {
 
 export function updateMode() {
   const carrion = state.data.outputTarget === 'carrion';
-  if (carrion && !state.data.mixed) {
-    source.value = convertSourceMode(source.value, true);
+  const record = active();
+  if ((!carrion && record.html) || (carrion && !state.data.mixed)) {
+    source.value = record.html
+      ? importCarrionSource(source.value, 'html')
+      : convertSourceMode(source.value, true);
+    record.html = undefined;
     state.data.mixed = true;
     active().content = source.value;
     active().mixed = true;
     if (state.templateSession) updateTemplateStatus();
   }
-  $('bbMode').disabled = carrion;
+  const markdown = state.data.mixed && !record.html;
+  $('bbMode').textContent = carrion ? 'HTML' : 'BBCode (legacy)';
+  $('bbMode').title = carrion ? 'Edit Carrion profile HTML' : 'Edit legacy F-List BBCode';
+  $('mixedMode').title = 'Switch to editable Markdown+';
   $('preferLiterals').checked = state.data.preferLiterals !== false;
-  $('preferLiterals').disabled = !state.data.mixed;
+  $('preferLiterals').disabled = !markdown;
   if (state.templateSession) state.templateSession.mixed = state.data.mixed;
   else if (state.editorLoaded) active().mixed = state.data.mixed;
-  $('mixedMode').classList.toggle('active', state.data.mixed);
-  $('bbMode').classList.toggle('active', !state.data.mixed);
-  $('mixedMode').setAttribute('aria-pressed', String(state.data.mixed));
-  $('bbMode').setAttribute('aria-pressed', String(!state.data.mixed));
+  $('mixedMode').classList.toggle('active', markdown);
+  $('bbMode').classList.toggle('active', !markdown);
+  $('mixedMode').setAttribute('aria-pressed', String(markdown));
+  $('bbMode').setAttribute('aria-pressed', String(!markdown));
   $('modeHint').textContent = carrion
-    ? 'Carrion uses Markdown+. Choose F-List output to use the legacy BBCode editor.'
+    ? 'Edit in Markdown+ or switch to HTML to edit the compiled Carrion markup.'
     : 'Write in Markdown+, then use Copy BBCode or Export .bbcode. Legacy BBCode mode is available for existing profiles.';
   refresh();
   persist();

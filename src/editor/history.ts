@@ -11,6 +11,7 @@ export function editorSnapshot() {
   return {
     content: source.value,
     mixed: state.data.mixed,
+    html: active().html,
     preferLiterals: state.data.preferLiterals !== false,
     start: source.selectionStart,
     end: source.selectionEnd,
@@ -44,6 +45,7 @@ export function rememberSelection() {
     prev = h.states[h.index];
   if (
     prev.content === source.value &&
+    prev.html === active().html &&
     prev.mixed === state.data.mixed &&
     (prev.preferLiterals !== false) === (state.data.preferLiterals !== false)
   )
@@ -56,6 +58,7 @@ export function commitEdit(kind = 'action', inputType = '') {
     old = h.states[h.index];
   if (
     next.content === old.content &&
+    next.html === old.html &&
     next.mixed === old.mixed &&
     next.preferLiterals === (old.preferLiterals !== false)
   ) {
@@ -98,6 +101,7 @@ export function restoreEdit(snapshot: EditorSnapshot) {
     selectionEnd = source.selectionEnd,
     direction = source.selectionDirection;
   state.data.mixed = snapshot.mixed;
+  active().html = snapshot.html;
   state.data.preferLiterals = snapshot.preferLiterals !== false;
   source.value = snapshot.content;
   active().content = snapshot.content;

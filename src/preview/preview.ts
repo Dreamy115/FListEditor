@@ -1,6 +1,13 @@
+import { switchMode } from '../editor/mode';
+import { active } from '../app/active';
 import { updateMode } from '../characters/characters';
 import { markdownToBB } from '../formatting/markdown';
-import { carrionDiagnosticSource, carrionOutput, carrionWarnings } from '../formatting/carrion';
+import {
+  carrionDiagnosticSource,
+  carrionOutput,
+  carrionWarnings,
+  sanitizeCarrionHtml,
+} from '../formatting/carrion';
 import { renderCarrion } from './carrion';
 import { setTheme } from './appearance';
 import { persist } from '../app/notifications';
@@ -65,11 +72,14 @@ export function refresh() {
     state.data.showCarrionWarnings ?? carrion);
   $('copyCode').textContent = carrion ? 'Copy Carrion HTML' : '▤  Copy BBCode';
   $('downloadCode').textContent = carrion ? '↓ Export Carrion HTML' : '↓ Export .bbcode';
+  const html = active().html;
   const bb = getCompiled();
-  const problems = locatedWarnings(source.value, state.data.mixed, bb).filter(
-    (issue) => flistWarnings || issue.severity !== 'warning',
-  );
-  if (carrion && state.data.mixed) {
+  const problems = html
+    ? []
+    : locatedWarnings(source.value, state.data.mixed, bb).filter(
+        (issue) => flistWarnings || issue.severity !== 'warning',
+      );
+  if (carrion && state.data.mixed && !html) {
     const normalized = carrionDiagnosticSource(source.value);
     if (normalized !== source.value) {
       const shared = locatedWarnings(normalized, true, markdownToBB(normalized)).filter(
@@ -91,7 +101,11 @@ export function refresh() {
     FolioPreview.update(
       preview,
       preview.closest('.frame')!,
-      state.data.theme === 'carrion' ? carrionOutput(source.value, state.data.mixed) : bb,
+      state.data.theme === 'carrion'
+        ? html
+          ? sanitizeCarrionHtml(source.value)
+          : carrionOutput(source.value, state.data.mixed)
+        : bb,
       state.data.theme === 'carrion' ? renderCarrion : renderBB,
       (state.data.theme === 'carrion' ? 'carrion:' + state.data.previewFontSize + ':' : '') +
         (state.templateSession
@@ -113,7 +127,10 @@ export function refresh() {
 
 export function bindPreviewEvents() {
   $('outputTarget').addEventListener('change', () => {
-    state.data.outputTarget = $('outputTarget').value === 'carrion' ? 'carrion' : 'flist';
+    const target = $('outputTarget').value === 'carrion' ? 'carrion' : 'flist';
+    if (target === 'flist' && state.data.outputTarget === 'carrion' && active().html)
+      switchMode(true);
+    state.data.outputTarget = target;
     state.data.theme = state.data.outputTarget === 'carrion' ? 'carrion' : 'flist-blue';
     updateMode();
     setTheme();

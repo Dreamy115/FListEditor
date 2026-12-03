@@ -1,4 +1,5 @@
-import { carrionOutput } from '../formatting/carrion';
+import { active } from '../app/active';
+import { carrionOutput, sanitizeCarrionHtml } from '../formatting/carrion';
 import { source } from '../app/dom';
 import { state } from '../app/state';
 import { markdownToBB } from '../formatting/markdown';
@@ -164,7 +165,9 @@ export function addLine(text: string) {
 
 export function getOutput() {
   return state.data.outputTarget === 'carrion'
-    ? carrionOutput(source.value, state.data.mixed)
+    ? active().html
+      ? sanitizeCarrionHtml(source.value)
+      : carrionOutput(source.value, state.data.mixed)
     : getCompiled();
 }
 
