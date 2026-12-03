@@ -320,7 +320,7 @@ import path from 'node:path';
     await page.selectOption('#outputTarget', 'carrion');
     await page.fill(
       '#source',
-      '## Portable theme\n\n:::collapse Read more\nBody\n:::\n\n> Quoted text\n> {eicon:wave}\n\n---\n\n<pre>Keep  spaces\n  and indentation</pre>',
+      '# Portable theme\n\n:::collapse Read more\nBody\n:::\n\n> Quoted text\n> {eicon:wave}\n\n---\n\n<pre>Keep  spaces\n  and indentation</pre>',
     );
     for (const [theme, expected, font] of [
       ['folio-parchment', 'rgb(245, 232, 201)', 'Georgia, serif'],
@@ -389,8 +389,22 @@ import path from 'node:path';
       assert.ok(html.includes('<pre>Keep  spaces\n  and indentation</pre>'));
       const pasted = await browser.newPage();
       try {
-        await pasted.setContent('<main><h2>Outside profile</h2>' + html + '</main>');
+        await pasted.setContent(
+          '<style>main .profile-content h1{border-bottom:2px solid}' +
+            '#outside{border-bottom:2px solid}</style>' +
+            '<main><h1 id="outside">Outside profile</h1><section class="profile-content">' +
+            html +
+            '</section></main>',
+        );
         const exportedCard = pasted.locator('.fcp .previewpage');
+        assert.equal(
+          await exportedCard.locator('h1').evaluate((el) => getComputedStyle(el).borderBottomWidth),
+          '0px',
+        );
+        assert.equal(
+          await pasted.locator('#outside').evaluate((el) => getComputedStyle(el).borderBottomWidth),
+          '2px',
+        );
         if (theme === 'flist-blue') {
           await pasted.addStyleTag({ content: 'main blockquote {margin:0}' });
           const spacing = await exportedCard.locator('blockquote').evaluate((el) => {
@@ -417,7 +431,7 @@ import path from 'node:path';
       name: 'carrion-custom.css',
       mimeType: 'text/css',
       buffer: Buffer.from(
-        '.previewpage {background:#123456} .previewpage {font-family: monospace} .description p {} @media(min-width:1px){.description {letter-spacing:3px}}',
+        '.previewpage {background:#123456} .previewpage {font-family: monospace} .description p {} .description h1{border-bottom:2px solid} @media(min-width:1px){.description {letter-spacing:3px}}',
       ),
     });
     const styledCard = frame.locator('.fcp .previewpage');
@@ -433,6 +447,10 @@ import path from 'node:path';
     assert.equal(
       await frame.locator('blockquote').evaluate((el) => getComputedStyle(el).fontFamily),
       'monospace',
+    );
+    assert.equal(
+      await frame.locator('h1').evaluate((el) => getComputedStyle(el).borderBottomWidth),
+      '2px',
     );
     const customDocument = await page
       .locator('#preview iframe')

@@ -255,9 +255,14 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
     ' summary.bbcode-collapse-header{display:list-item;cursor:pointer;}' +
     scope +
     ' img{max-width:100%;}';
+  // The host site adds a bottom border to h1. Let selected theme rules and
+  // authored inline styles override this baseline when they specify a border.
+  const headingReset = profile.content.querySelector('h1')
+    ? scope + ' .previewpage h1{border-bottom:0}'
+    : '';
   return (
     '<style>' +
-    (css + defaults + quoteSpacing).replace(/<\/style/gi, '\\3c /style') +
+    (headingReset + css + defaults + quoteSpacing).replace(/<\/style/gi, '\\3c /style') +
     '</style>\n' +
     profile.innerHTML
   );
