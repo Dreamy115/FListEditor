@@ -89,7 +89,7 @@ export function refresh() {
       problems.splice(0, problems.length, ...shared, ...compatibility);
     }
   }
-  if (showCarrion) problems.push(...carrionWarnings(source.value, state.data.mixed));
+  if (showCarrion) problems.push(...carrionWarnings(source.value, state.data.mixed, html));
   FolioSyntax.highlight($('sourceHighlight'), source.value, state.data.mixed, problems, {
     preferLiterals: state.data.preferLiterals !== false,
     html,

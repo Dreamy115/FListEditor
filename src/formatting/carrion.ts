@@ -5,6 +5,7 @@ import { inlineMarkdown } from './inline';
 import { markdownToBBSource } from './markdown';
 import { compileCollapseTitle } from './fonts';
 import { macroBlockNames } from './tags';
+import { decodeCharacterReference } from './entities';
 import { safeUrl } from './urls';
 import { warningSource } from './warnings';
 import type { Diagnostic } from '../app/types';
@@ -254,14 +255,57 @@ export function carrionDiagnosticSource(source: string) {
     });
 }
 
-export function carrionWarnings(source: string, mixed: boolean): Diagnostic[] {
+// Hosting services listed at https://carrion.chat/reference/#whitelisted-image-hosts.
+const imageHosts = [
+  'imgur.com',
+  'catbox.moe',
+  'postimg.cc',
+  'postimg.org',
+  'postimages.org',
+  'imgbb.com',
+  'ibb.co',
+  'gyazo.com',
+  'imgchest.com',
+  'reddit.com',
+  'redd.it',
+  'redditmedia.com',
+  'f-list.net',
+  'filegarden.com',
+  'toyhou.se',
+  'lensdump.com',
+  'ldstatic.com',
+  'discord.com',
+  'discordapp.com',
+  'discordapp.net',
+  'bsky.app',
+  'bsky.social',
+  'twitter.com',
+  'x.com',
+  'twimg.com',
+  'tumblr.com',
+  'e621.net',
+  'rule34.xxx',
+];
+
+export function carrionWarnings(source: string, mixed: boolean, html = false): Diagnostic[] {
   const issues: Diagnostic[] = [];
-  const withoutExamples = mixed
+  const markdown = mixed && !html;
+  const blank = (value: string) => value.replace(/[^\n]/g, ' ');
+  const withoutExamples = markdown
     ? source.replace(/^ {0,3}(~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1~*[ \t]*$|(?![\s\S]))/gm, (value) =>
         value.replace(/[^\n]/g, ' '),
       )
     : source;
-  const text = warningSource(withoutExamples, mixed);
+  const text = (html ? withoutExamples : warningSource(withoutExamples, mixed)).replace(
+    /<!--[\s\S]*?(?:-->|$)|(<(style|script|pre|code)\b[^>]*>)([\s\S]*?)(<\/\2>)/gi,
+    (
+      match,
+      start: string | undefined,
+      _tag: string | undefined,
+      body: string | undefined,
+      end: string | undefined,
+    ) => (start ? start + blank(body ?? '') + end : blank(match)),
+  );
   const add = (start: number, token: string, message: string) =>
     issues.push({
       start,
@@ -270,13 +314,47 @@ export function carrionWarnings(source: string, mixed: boolean): Diagnostic[] {
       severity: 'warning',
       message: 'Carrion: ' + message,
     });
-  if (mixed)
+  const checkHost = (url: string, start: number, token: string) => {
+    const absolute = safeUrl(url.trim().startsWith('//') ? 'https:' + url.trim() : url.trim());
+    if (!absolute) return;
+    const host = new URL(absolute).hostname.toLowerCase().replace(/\.$/, '');
+    if (!imageHosts.some((domain) => host === domain || host.endsWith('.' + domain)))
+      add(start, token, 'Image host ' + host + ' is not on Carrion’s supported image-host list.');
+  };
+  if (markdown && text.includes('![')) {
+    const env = {};
+    md.parse(text, env);
+    for (const m of text.matchAll(/(?:^|[^\\])(?:\\\\)*(!\[)/g)) {
+      const start = m.index + m[0].length - 2;
+      const line = text.slice(start).split('\n', 1)[0];
+      const image = md.parseInline(line, env)[0]?.children?.[0];
+      const url = image?.type === 'image' ? image.attrGet('src') : null;
+      if (typeof url === 'string') checkHost(url, start, m[1]);
+    }
+  }
+  if (markdown) {
+    for (const m of text.matchAll(/\{(?:img|image):\s*(https?:\/\/[^|}\r\n]+)\}/gi))
+      checkHost(m[1], m.index, m[0]);
+  } else if (!html) {
+    for (const m of text.matchAll(
+      /\[img(?:=(https?:\/\/[^\]\r\n]+)\]|]\s*(https?:\/\/[^\s[]+)\s*\[\/img])/gi,
+    ))
+      checkHost(m[1] || m[2], m.index, m[0]);
+  }
+  if (mixed || html)
     for (const m of text.matchAll(/<([a-z][\w-]*)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)) {
       if (!tags.includes(m[1].toLowerCase())) {
         add(m.index, m[0], '<' + m[1] + '> is removed on save.');
         continue;
       }
-      for (const a of m[2].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g)) {
+      for (const a of m[2].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+        if (m[1].toLowerCase() === 'img' && a[1].toLowerCase() === 'src') {
+          const url = (a[2] ?? a[3] ?? a[4] ?? '').replace(
+            /&[#a-z0-9]+;/gi,
+            (ref) => decodeCharacterReference(ref) ?? ref,
+          );
+          checkHost(url, m.index, m[0]);
+        }
         if (!attributes.includes(a[1].toLowerCase()))
           add(
             m.index + 1 + m[1].length + a.index,
@@ -285,7 +363,7 @@ export function carrionWarnings(source: string, mixed: boolean): Diagnostic[] {
           );
       }
     }
-  if (mixed) {
+  if (markdown) {
     const lower = text.toLowerCase();
     // In Markdown+ a bracket label can be a link. Only flag explicit BBCode pairs here.
     for (const m of text.matchAll(/(?<!\\)\[([a-z][\w-]*)(?:=[^\]\n]+)?\](?!\()/gi)) {
@@ -301,6 +379,7 @@ export function carrionWarnings(source: string, mixed: boolean): Diagnostic[] {
         );
     }
   }
+  if (html) return issues;
   const tokens = mixed
     ? /\{(img|image):\s*(\d+)\s*(?=[|}])/gi
     : /\[([a-z][\w-]*)(?:=([^\]\n]+))?\]/gi;
@@ -308,7 +387,9 @@ export function carrionWarnings(source: string, mixed: boolean): Diagnostic[] {
     const tag = m[1].toLowerCase();
     const id = m[2];
     if (['img', 'image'].includes(tag) && id && /^\d+$/.test(id)) {
-      if (!mappedImageUrl(id)) {
+      const url = mappedImageUrl(id);
+      if (url) checkHost(url, m.index, m[0]);
+      else {
         const local = globalThis.FolioLocalImages?.get(id)?.kind === 'file';
         add(
           m.index,

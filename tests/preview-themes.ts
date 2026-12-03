@@ -167,10 +167,32 @@ import path from 'node:path';
       await frame.getByText('Red sample').evaluate((el) => getComputedStyle(el).color),
       'rgb(255, 68, 68)',
     );
-    assert.equal(await page.locator('#warningList li').count(), 3);
+    assert.equal(await page.locator('#warningList li').count(), 4);
     assert.ok(
       (await page.locator('#warningList').textContent())!.includes('mapped to a local file'),
     );
+    const imageDraft = await page.inputValue('#source');
+    const warnings = page.locator('#warningList li');
+    await page.fill(
+      '#source',
+      [
+        '![Allowed](https://i.imgur.com/image.png)',
+        '![Lookalike](https://imgur.com.example.org/image.png)',
+        '![Reference][pic]',
+        '',
+        '[pic]: https://unlisted.example/image.png',
+        '{img:https://another.example/image.png}',
+        '<img src="https://html.example/image.png">',
+        '`![Example](https://literal.example/image.png)`',
+      ].join('\n'),
+    );
+    const hostWarnings = warnings.filter({ hasText: 'supported image-host list' });
+    assert.equal(await hostWarnings.count(), 4);
+    await page.click('#bbMode');
+    assert.equal(await hostWarnings.count(), 4);
+    await page.click('#mixedMode');
+    await page.fill('#source', imageDraft);
+    assert.ok((await hostWarnings.textContent())?.includes('example.com'));
     const exported = page.waitForEvent('download');
     await page.click('#downloadCode');
     const profile = await exported;
