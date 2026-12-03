@@ -320,7 +320,7 @@ import path from 'node:path';
     await page.selectOption('#outputTarget', 'carrion');
     await page.fill(
       '#source',
-      '# Portable theme\n\n:::collapse Read more\nFirst paragraph.\nContinuation.\n\nSecond paragraph.\n\n\n\nFourth line.\n:::\n\n> Quoted text\n> {eicon:wave}\n\n---\n\n<pre>Keep  spaces\n  and indentation</pre>',
+      '# Portable theme\n\n:::collapse Read more\nFirst paragraph.\nContinuation.\n\nSecond paragraph.\n\n\n\nFourth line.\n:::\n\n- First item\n- Second item\n  1. Nested item\n\n> Quoted text\n> {eicon:wave}\n\n---\n\n<pre>Keep  spaces\n  and indentation</pre>',
     );
     for (const [theme, expected, font] of [
       ['flist-dark', 'rgb(60, 54, 54)', 'Verdana, Helvetica, sans-serif'],
@@ -349,6 +349,22 @@ import path from 'node:path';
         font ?? (await themedCard.evaluate((el) => getComputedStyle(el).fontFamily)),
       );
       const baselineStyle = await frame.locator('head style').textContent();
+      const listMetrics = (el: Element) => {
+        const style = getComputedStyle(el);
+        return [
+          style.marginBlockStart,
+          style.marginBlockEnd,
+          style.paddingInlineStart,
+          style.listStyleType,
+          style.fontSize,
+          style.lineHeight,
+        ];
+      };
+      const list = themedCard.locator('.bbcode > ul');
+      const liveList = await list.evaluate(listMetrics);
+      const liveItem = await list.locator('li').first().evaluate(listMetrics);
+      const liveNested = await list.locator('ol').evaluate(listMetrics);
+
       const quoteFont = await frame
         .locator('blockquote')
         .evaluate((el) => getComputedStyle(el).fontFamily);
@@ -419,6 +435,15 @@ import path from 'node:path';
             '</section></main>',
         );
         const exportedCard = pasted.locator('.fcp .previewpage');
+        await pasted.addStyleTag({
+          content:
+            '.profile-content ul,.profile-content ol{margin:2em;padding-inline-start:20px} .profile-content li{margin:.5em 0;font-size:17px;line-height:1.75}',
+        });
+        const exportedList = exportedCard.locator('.bbcode > ul');
+        assert.deepEqual(await exportedList.evaluate(listMetrics), liveList);
+        assert.deepEqual(await exportedList.locator('li').first().evaluate(listMetrics), liveItem);
+        assert.deepEqual(await exportedList.locator('ol').evaluate(listMetrics), liveNested);
+
         assert.equal(
           await exportedCard
             .locator('blockquote')

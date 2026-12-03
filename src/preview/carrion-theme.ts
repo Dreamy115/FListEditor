@@ -297,15 +297,39 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
       scope +
       ' .bbcode :where(p+p){margin-block-start:1lh}'
     : '';
+  // The host can set its own item margins and typography. Keep the list
+  // geometry of the themed preview while letting custom theme rules override it.
+  const listScope = scope + ' .previewpage .description .bbcode ';
+  const listSpacing = profile.content.querySelector('ul,ol')
+    ? listScope +
+      ':where(ul,ol){margin:1em 0;padding:0;padding-inline-start:40px;list-style-position:outside}' +
+      listScope +
+      ':where(li){display:list-item;margin:0;padding:0;font-size:inherit;line-height:inherit}' +
+      listScope +
+      ':where(li ul,li ol){margin-block:0}' +
+      listScope +
+      ':where(ol){list-style-type:decimal}' +
+      listScope +
+      ':where(ul){list-style-type:disc}' +
+      listScope +
+      ':where(ul ul){list-style-type:circle}' +
+      listScope +
+      ':where(ul ul ul){list-style-type:square}'
+    : '';
   const headingReset = profile.content.querySelector('h1')
     ? scope + ' .previewpage h1{border-bottom:0}'
     : '';
   return (
     '<style>' +
-    (headingReset + disclosureReset + paragraphSpacing + css + defaults + quoteSpacing).replace(
-      /<\/style/gi,
-      '\\3c /style',
-    ) +
+    (
+      headingReset +
+      disclosureReset +
+      paragraphSpacing +
+      listSpacing +
+      css +
+      defaults +
+      quoteSpacing
+    ).replace(/<\/style/gi, '\\3c /style') +
     '</style>\n' +
     profile.innerHTML
   );
