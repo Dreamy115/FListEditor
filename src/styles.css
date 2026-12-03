@@ -120,7 +120,7 @@
 #warningCount:focus-visible{outline:2px solid #e8a640;outline-offset:3px}
 #warningDetails:not(.has-issues) #warningCount{list-style:none}
 .warning-panel{position:absolute;right:0;bottom:100%;z-index:10;width:min(360px,70vw);max-height:240px;overflow:auto;margin:0 0 10px;padding:14px 18px 14px 30px;background:#262333;color:#fff0d2;border:1px solid #e8a640;border-radius:8px;box-shadow:0 8px 24px #0006;line-height:1.6;overflow-wrap:anywhere}
-#warningList{padding-left:1em;margin:4px 0 0}.warning-panel label{white-space:nowrap;cursor:pointer}.carrion-profile{display:block;width:100%;border:0}.previewpage.carrion{background:#202126;color:#e5e5e8}.previewpage.carrion .char-header{background:#292a31;color:inherit}
+#warningList{padding-left:1em;margin:4px 0 0}.warning-panel label{white-space:nowrap;cursor:pointer}.carrion-profile{display:block;width:100%;border:0}.previewpage.carrion{background:#1a1a1a;color:#ddd;border:1px solid #393939;border-radius:4px;padding:10px;box-shadow:none}.previewpage.carrion .char-header{display:none}
 
 #warningList button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;font:inherit;padding:5px 3px;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
 #warningList button:hover,#warningList button:focus-visible{background:#ffffff18;text-decoration:none;border-radius:4px;outline:2px solid #e8a640}

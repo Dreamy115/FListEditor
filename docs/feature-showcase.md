@@ -386,6 +386,6 @@ Text inside triple backticks.
 
 ## Carrion output and preview
 
-Choose **Carrion** in **Output** to copy or export profile HTML. Markdown headings retain all six levels. Tables, nested collapsibles, and allowed HTML work in the Carrion preview. BBCode headings become HTML headings, collapses become details sections, and alignment becomes inline CSS. F-List character links, icons, eicons, and numeric inline images export their text or label. Use a hosted image URL for Carrion images.
+Choose **Carrion** in **Output** to copy or export profile HTML. Markdown headings retain all six levels. Tables and allowed HTML render in the Carrion preview. Click a blue section title to expand or collapse it. Nested sections open independently. BBCode headings become HTML headings, collapses become details sections, and alignment becomes inline CSS. F-List character links, icons, eicons, and numeric inline images export their text or label. Use a hosted image URL for Carrion images.
 
 Choose **Profile appearance → Carrion** to preview a draft independently of the output selection. Open the warning count below the preview to show or hide compatibility warnings for either site. Carrion locks the editor to Markdown+. Selecting Carrion with a legacy BBCode draft open converts that draft to Markdown+.

@@ -48,6 +48,25 @@ import path from 'node:path';
     const frame = page.frameLocator('#preview iframe');
     assert.equal(await frame.locator('h3').textContent(), 'Pilot');
     assert.equal(await frame.locator('details details strong').textContent(), 'Nested');
+    const cardBackground = await page
+      .locator('#previewPage')
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.equal(cardBackground, 'rgb(26, 26, 26)');
+    assert.equal(
+      await frame.locator('html').evaluate((el) => getComputedStyle(el).backgroundColor),
+      cardBackground,
+    );
+    const outer = frame.locator('details').first(),
+      inner = frame.locator('details details');
+    await outer.locator(':scope > summary').click();
+    assert.ok(await inner.isVisible());
+    assert.equal(await inner.locator('strong').isVisible(), false);
+    await inner.locator('summary').click();
+    assert.ok(await inner.locator('strong').isVisible());
+    assert.equal(
+      await inner.locator('summary').evaluate((el) => getComputedStyle(el).color),
+      'rgb(96, 165, 250)',
+    );
     assert.equal(await frame.locator('td').first().textContent(), 'Ada');
     assert.equal(await frame.locator('mark').getAttribute('title'), 'note');
     assert.equal(await frame.locator('mark').getAttribute('bogus'), null);
