@@ -1,5 +1,5 @@
 // Include ancestry and occurrence so repeated titles retain independent states.
-function disclosureStates(body: HTMLElement) {
+function disclosureStates(body: ParentNode) {
   const paths = new Map<Element, string>();
   const counts = new Map<string, number>();
   return Array.from(body.querySelectorAll('details'), (element) => {
@@ -12,6 +12,37 @@ function disclosureStates(body: HTMLElement) {
     paths.set(element, key);
     return { element, key };
   });
+}
+
+function replaceProfile(body: HTMLElement, html: string) {
+  const previous = disclosureStates(body);
+  const oldStates = new Map(previous.map(({ element, key }) => [key, element.open]));
+  const content = body.ownerDocument.createElement('div');
+  content.innerHTML = html;
+
+  // Keep loaded images alive across edits. Recreating them temporarily shrinks
+  // a long profile and can clamp the preview scroll before they decode again.
+  const images = new Map<string, HTMLImageElement[]>();
+  for (const image of body.querySelectorAll('img')) {
+    if (!image.complete || !image.naturalWidth) continue;
+    const matches = images.get(image.outerHTML) ?? [];
+    matches.push(image);
+    images.set(image.outerHTML, matches);
+  }
+  for (const image of content.querySelectorAll('img')) {
+    const existing = images.get(image.outerHTML)?.shift();
+    if (existing) image.replaceWith(existing);
+  }
+
+  const next = disclosureStates(content);
+  const keys = new Set(next.map(({ key }) => key));
+  for (const [index, { element, key }] of next.entries()) {
+    const old = previous[index];
+    const renamed = old && next.length === previous.length && !keys.has(old.key);
+    const open = oldStates.get(key) ?? (renamed ? old.element.open : undefined);
+    if (open !== undefined) element.open = open;
+  }
+  body.replaceChildren(...content.childNodes);
 }
 
 // A separate document contains profile CSS, IDs, and links within the preview surface.
@@ -64,16 +95,12 @@ export function renderCarrion(html: string) {
         const viewport = frame.closest('.frame');
         const top = viewport?.scrollTop ?? 0;
         const left = viewport?.scrollLeft ?? 0;
-        const previous = new Map(
-          disclosureStates(doc.body).map(({ element, key }) => [key, element.open]),
-        );
-        doc.body.innerHTML = latestHtml;
-        for (const { element, key } of disclosureStates(doc.body)) {
-          const open = previous.get(key);
-          if (open !== undefined) element.open = open;
-        }
+        replaceProfile(doc.body, latestHtml);
         resize(doc.body);
-        viewport?.scrollTo(left, top);
+        if (viewport) {
+          viewport.scrollLeft = left;
+          viewport.scrollTop = top;
+        }
       }
     }
     return true;

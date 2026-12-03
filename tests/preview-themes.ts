@@ -527,6 +527,38 @@ import path from 'node:path';
     assert.equal(await sections.nth(1).getAttribute('open'), '');
     assert.equal(await sections.nth(2).getAttribute('open'), null);
     assert.equal(await viewport.evaluate((el) => el.scrollTop), scrolled);
+    await page.fill(
+      '#source',
+      (await page.inputValue('#source')).replace(':::collapse Inner', ':::collapse Renamed'),
+    );
+    assert.equal(await sections.nth(1).getAttribute('open'), '');
+    assert.equal(await viewport.evaluate((el) => el.scrollTop), scrolled);
+    await page.route('https://i.imgur.com/folio-scroll-test.png', (route) =>
+      route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="1800"/>',
+      }),
+    );
+    await page.fill('#source', '![Portrait](https://i.imgur.com/folio-scroll-test.png)\n\nCaption');
+    const portrait = frame.locator('img[alt="Portrait"]');
+    await portrait.evaluate((el) => (el as HTMLImageElement).decode());
+    const loadedImage = await portrait.elementHandle();
+    const imageScroll = await viewport.evaluate((el) => {
+      el.scrollTop = 850;
+      return el.scrollTop;
+    });
+    assert.ok(imageScroll > 500);
+    await page.fill(
+      '#source',
+      (await page.inputValue('#source')).replace('Caption', 'Edited caption'),
+    );
+    assert.ok(
+      await loadedImage!.evaluate(
+        (el) => el === el.ownerDocument.querySelector('img[alt="Portrait"]'),
+      ),
+    );
+    assert.equal(await viewport.evaluate((el) => el.scrollTop), imageScroll);
+
     await page.fill('#source', '# Portable theme\n\n> Quoted text');
     await page.setInputFiles('#previewCssFile', {
       name: 'carrion-custom.css',
