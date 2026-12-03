@@ -85,10 +85,14 @@ interface HTMLElement {
   warningProblems?: FolioDiagnostic[];
 }
 
+interface HTMLIFrameElement {
+  previewDocument?(): string;
+}
 interface ComponentElement extends HTMLElement {
   cleanup?(): void;
 }
 interface HTMLElement {
+  updatePreview?(html: string): boolean;
   cleanup?(): void;
 }
 declare var html2canvas: (

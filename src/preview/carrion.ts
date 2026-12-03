@@ -6,8 +6,7 @@ export function renderCarrion(html: string) {
   frame.setAttribute('sandbox', 'allow-same-origin');
   frame.referrerPolicy = 'no-referrer';
   const size = document.getElementById('preview')?.style.fontSize || '16px';
-  frame.srcdoc =
-    `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https:; style-src 'unsafe-inline' https:; font-src https:; base-uri 'none'; form-action 'none'"><style>
+  const documentShell = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https:; style-src 'unsafe-inline' https:; font-src https:; base-uri 'none'; form-action 'none'"><style>
     html { color-scheme: dark; background: #1a1a1a; }
     body { display: flow-root; margin: 0; color: #ddd; font: ${size}/1.6 system-ui,sans-serif; overflow-wrap: anywhere; }
     body > :first-child { margin-top: 0; }
@@ -24,18 +23,35 @@ export function renderCarrion(html: string) {
     blockquote > :first-child { margin-top: 0; }
     blockquote > :last-child { margin-bottom: 0; }
     hr { margin: 1em 0; border: 0; border-top: 1px solid #444; }
-    </style><body>` + html;
+    </style><body>`;
+  frame.srcdoc = documentShell;
+  let latestHtml = html;
+  frame.previewDocument = () => documentShell + latestHtml;
+  const resize = (body: HTMLElement) => {
+    frame.style.height = Math.ceil(body.getBoundingClientRect().height) + 2 + 'px';
+  };
+  frame.updatePreview = (nextHtml) => {
+    const doc = frame.contentDocument;
+    if (!doc || (doc.URL !== 'about:blank' && doc.URL !== 'about:srcdoc')) return false;
+    if (nextHtml !== latestHtml) {
+      latestHtml = nextHtml;
+      if (doc.URL === 'about:srcdoc' && doc.body) {
+        doc.body.innerHTML = latestHtml;
+        resize(doc.body);
+      }
+    }
+    return true;
+  };
   let observer: ResizeObserver | undefined;
   frame.onload = () => {
     observer?.disconnect();
-    const body = frame.contentDocument?.body;
+    const doc = frame.contentDocument;
+    const body = doc?.URL === 'about:srcdoc' ? doc.body : null;
     if (!body) return;
-    const resize = () => {
-      frame.style.height = Math.ceil(body.getBoundingClientRect().height) + 2 + 'px';
-    };
-    observer = new ResizeObserver(resize);
+    body.innerHTML = latestHtml;
+    observer = new ResizeObserver(() => resize(body));
     observer.observe(body);
-    resize();
+    resize(body);
   };
   frame.cleanup = () => observer?.disconnect();
   return frame;

@@ -47,6 +47,17 @@ import path from 'node:path';
     );
     const frame = page.frameLocator('#preview iframe');
     assert.equal(await frame.locator('h3').textContent(), 'Pilot');
+    const mounted = await page.locator('#preview iframe').elementHandle();
+    const beforeEdit = await page.inputValue('#source');
+    await page.fill('#source', beforeEdit.replace('### Pilot', '### Updated pilot'));
+    assert.equal(await frame.locator('h3').textContent(), 'Updated pilot');
+    assert.ok(await mounted!.evaluate((el) => el === document.querySelector('#preview iframe')));
+    assert.ok(
+      await mounted!.evaluate((el) =>
+        (el as HTMLIFrameElement).previewDocument!().includes('Updated pilot'),
+      ),
+    );
+    await page.fill('#source', beforeEdit);
     assert.equal(await frame.locator('details details strong').textContent(), 'Nested');
     const cardBackground = await page
       .locator('#previewPage')
