@@ -323,6 +323,12 @@ import path from 'node:path';
       '# Portable theme\n\n:::collapse Read more\nBody\n:::\n\n> Quoted text\n> {eicon:wave}\n\n---\n\n<pre>Keep  spaces\n  and indentation</pre>',
     );
     for (const [theme, expected, font] of [
+      ['flist-dark', 'rgb(60, 54, 54)', 'Verdana, Helvetica, sans-serif'],
+      ['flist-light', 'rgb(238, 255, 255)', 'Verdana, Helvetica, sans-serif'],
+      ['default', 'rgb(40, 40, 81)', null],
+      ['classic', 'rgb(242, 242, 242)', null],
+      ['noir', 'rgb(51, 51, 51)', null],
+      ['folio-midnight', 'rgb(10, 24, 36)', 'system-ui, sans-serif'],
       ['folio-parchment', 'rgb(245, 232, 201)', 'Georgia, serif'],
       [
         'horizon-moon-prism',
@@ -340,8 +346,17 @@ import path from 'node:path';
       );
       assert.equal(
         await frame.locator('blockquote').evaluate((el) => getComputedStyle(el).fontFamily),
-        font,
+        font ?? (await themedCard.evaluate((el) => getComputedStyle(el).fontFamily)),
       );
+      const baselineStyle = await frame.locator('head style').textContent();
+      const quoteFont = await frame
+        .locator('blockquote')
+        .evaluate((el) => getComputedStyle(el).fontFamily);
+      const canvas = await frame
+        .locator('html')
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+      assert.equal(canvas, expected);
+      assert.equal(await frame.locator('details').getAttribute('open'), null);
       if (theme === 'flist-blue') {
         const quote = frame.locator('blockquote');
         assert.equal(await quote.locator('.quoteHeader').textContent(), 'Quote:');
@@ -395,13 +410,24 @@ import path from 'node:path';
       const pasted = await browser.newPage();
       try {
         await pasted.setContent(
-          '<style>main .profile-content h1{border-bottom:2px solid}' +
+          '<style>' +
+            baselineStyle +
+            'main .profile-content h1{border-bottom:2px solid}' +
             '#outside{border-bottom:2px solid}</style>' +
             '<main><h1 id="outside">Outside profile</h1><section class="profile-content">' +
             html +
             '</section></main>',
         );
         const exportedCard = pasted.locator('.fcp .previewpage');
+        assert.equal(
+          await exportedCard
+            .locator('blockquote')
+            .evaluate((el) => getComputedStyle(el).fontFamily),
+          quoteFont,
+        );
+        await exportedCard.locator('summary').click();
+        assert.equal(await exportedCard.locator('details').getAttribute('open'), '');
+
         if (theme === 'horizon-moon-prism') {
           await pasted.addStyleTag({
             content:
@@ -444,6 +470,35 @@ import path from 'node:path';
         await pasted.close();
       }
     }
+    await page.fill(
+      '#source',
+      [
+        ':::collapse Parent',
+        ':::collapse Inner',
+        ...Array.from({ length: 100 }, (_, i) => 'Line ' + i),
+        ':::',
+        ':::',
+        ':::collapse Parent',
+        'Separate',
+        ':::',
+      ].join('\n'),
+    );
+    const sections = frame.locator('details');
+    await sections.nth(0).locator(':scope > summary').click();
+    await sections.nth(1).locator(':scope > summary').click();
+    const viewport = page.locator('#previewPage').locator('..');
+    const scrolled = await viewport.evaluate((el) => {
+      el.scrollTop = 500;
+      return el.scrollTop;
+    });
+    assert.ok(scrolled > 100);
+    const draft = await page.inputValue('#source');
+    await page.fill('#source', draft.replace('Line 50', 'Edited line 50'));
+    assert.equal(await sections.nth(0).getAttribute('open'), '');
+    assert.equal(await sections.nth(1).getAttribute('open'), '');
+    assert.equal(await sections.nth(2).getAttribute('open'), null);
+    assert.equal(await viewport.evaluate((el) => el.scrollTop), scrolled);
+    await page.fill('#source', '# Portable theme\n\n> Quoted text');
     await page.setInputFiles('#previewCssFile', {
       name: 'carrion-custom.css',
       mimeType: 'text/css',
@@ -474,6 +529,30 @@ import path from 'node:path';
       .evaluate((el) => (el as HTMLIFrameElement).previewDocument!());
     assert.ok(!/\{\s*\}/.test(customDocument));
     assert.match(customDocument, /background:rgb\(18, 52, 86\);font-family:monospace\}/);
+    const customDownload = page.waitForEvent('download');
+    await page.click('#downloadCode');
+    const customFile = await customDownload;
+    const customChunks: Buffer[] = [];
+    for await (const chunk of (await customFile.createReadStream())!) customChunks.push(chunk);
+    const customPage = await browser.newPage();
+    try {
+      await customPage.setContent(Buffer.concat(customChunks).toString());
+      assert.equal(
+        await customPage
+          .locator('.fcp .previewpage')
+          .evaluate((el) => getComputedStyle(el).backgroundColor),
+        'rgb(18, 52, 86)',
+      );
+      assert.equal(
+        await customPage
+          .locator('.fcp .description')
+          .evaluate((el) => getComputedStyle(el).letterSpacing),
+        '3px',
+      );
+    } finally {
+      await customPage.close();
+    }
+
     await page.selectOption('#theme', 'carrion');
     assert.equal(await frame.locator('.fcp').count(), 0);
     assert.equal(

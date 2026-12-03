@@ -240,6 +240,8 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
   // wraps it in paragraphs, whose outside margins otherwise inflate the inset.
   const quoteSpacing = quotes.length
     ? scope +
+      ' :where(.previewpage) blockquote{font-family:inherit}' +
+      scope +
       ' blockquote>.quoteHeader+p{margin-top:0}' +
       scope +
       ' blockquote>p:last-child{margin-bottom:0}'
@@ -275,7 +277,7 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
       ' .previewpage :where(details.bbcode-collapse,summary.bbcode-collapse-header){' +
       'margin:0;padding:0;border:0;background:none;box-shadow:none}' +
       scope +
-      ' .previewpage :where(summary.bbcode-collapse-header){display:block;cursor:pointer;list-style:none}' +
+      ' .previewpage :where(summary.bbcode-collapse-header){display:block;cursor:pointer;list-style:none;font-weight:inherit}' +
       scope +
       ' summary.bbcode-collapse-header:where(:not([hidden]))>.fas{display:inline-block}' +
       (!flist && !theme.startsWith('folio-')

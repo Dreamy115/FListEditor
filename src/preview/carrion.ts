@@ -1,5 +1,21 @@
+// Include ancestry and occurrence so repeated titles retain independent states.
+function disclosureStates(body: HTMLElement) {
+  const paths = new Map<Element, string>();
+  const counts = new Map<string, number>();
+  return Array.from(body.querySelectorAll('details'), (element) => {
+    const parent = element.parentElement?.closest('details');
+    const title = element.querySelector(':scope > summary')?.textContent?.trim() ?? '';
+    const group = JSON.stringify([parent ? paths.get(parent) : '', title]);
+    const occurrence = counts.get(group) ?? 0;
+    counts.set(group, occurrence + 1);
+    const key = JSON.stringify([group, occurrence]);
+    paths.set(element, key);
+    return { element, key };
+  });
+}
+
 // A separate document contains profile CSS, IDs, and links within the preview surface.
-export function renderCarrion(html: string, nativeAppearance: boolean) {
+export function renderCarrion(html: string) {
   const frame = document.createElement('iframe');
   frame.title = 'Carrion profile preview';
   frame.className = 'carrion-profile';
@@ -12,6 +28,7 @@ export function renderCarrion(html: string, nativeAppearance: boolean) {
     body > :first-child { margin-top: 0; }
     body > :last-child { margin-bottom: 0; }
     a, summary { color: #60a5fa; }
+    h1 { border-bottom: 1px solid #444; }
     img { max-width: 100%; }
     table { border-collapse: collapse; }
     th, td { border: 1px solid #444; padding: .3em .65em; }
@@ -26,13 +43,17 @@ export function renderCarrion(html: string, nativeAppearance: boolean) {
     `;
   const documentShell = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline' https:; font-src https:; base-uri 'none'; form-action 'none'"><style>
     body { display: flow-root; margin: 0; overflow-wrap: anywhere; }
-    ${nativeAppearance ? carrionStyles : ''}
+    ${carrionStyles}
     </style><body>`;
   frame.srcdoc = documentShell;
   let latestHtml = html;
   frame.previewDocument = () => documentShell + latestHtml;
   const resize = (body: HTMLElement) => {
-    frame.style.height = Math.ceil(body.getBoundingClientRect().height) + 2 + 'px';
+    const card = body.querySelector('.fcp > .previewpage');
+    const view = body.ownerDocument.defaultView;
+    body.ownerDocument.documentElement.style.backgroundColor =
+      card && view ? view.getComputedStyle(card).backgroundColor : '';
+    frame.style.height = Math.ceil(body.getBoundingClientRect().height) + 'px';
   };
   frame.updatePreview = (nextHtml) => {
     const doc = frame.contentDocument;
@@ -40,8 +61,19 @@ export function renderCarrion(html: string, nativeAppearance: boolean) {
     if (nextHtml !== latestHtml) {
       latestHtml = nextHtml;
       if (doc.URL === 'about:srcdoc' && doc.body) {
+        const viewport = frame.closest('.frame');
+        const top = viewport?.scrollTop ?? 0;
+        const left = viewport?.scrollLeft ?? 0;
+        const previous = new Map(
+          disclosureStates(doc.body).map(({ element, key }) => [key, element.open]),
+        );
         doc.body.innerHTML = latestHtml;
+        for (const { element, key } of disclosureStates(doc.body)) {
+          const open = previous.get(key);
+          if (open !== undefined) element.open = open;
+        }
         resize(doc.body);
+        viewport?.scrollTo(left, top);
       }
     }
     return true;
