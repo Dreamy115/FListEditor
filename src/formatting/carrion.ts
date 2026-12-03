@@ -217,15 +217,61 @@ md.block.ruler.before(
         ),
       );
     else {
-      state.push('html_block', '', 0).content = open;
+      const opening = state.push('html_block', '', 0);
+      opening.content = open;
+      opening.map = [start, start + 1];
       state.md.block.tokenize(state, start + 1, stop);
-      state.push('html_block', '', 0).content = close;
+      const closing = state.push('html_block', '', 0);
+      closing.content = close;
+      if (close && stop < end) closing.map = [stop, stop + 1];
     }
     state.line = Math.min(stop + 1, end);
     return true;
   },
   { alt: ['paragraph', 'blockquote'] },
 );
+
+// Markdown collapses blank runs between blocks. Keep the third and later
+// newlines without reintroducing literal newlines after emitted break tags.
+md.core.ruler.after('inline', 'folio_extra_lines', (state) => {
+  if (state.env.carrionImport) return;
+  const lines = state.src.split('\n');
+  const handled = new Set<number>();
+  const output: typeof state.tokens = [];
+  for (const token of state.tokens) {
+    const start = token.map?.[0];
+    if (start !== undefined && !handled.has(start) && token.type !== 'inline') {
+      handled.add(start);
+      let previous = start - 1;
+      while (previous >= 0 && /^[ \t]*(?:>[ \t]*)*$/.test(lines[previous])) previous--;
+      const extra = start - Math.max(previous, 0) - 2;
+      if (extra > 0) {
+        const gap = new state.Token('html_block', '', 0);
+        if (token.type === 'paragraph_open') {
+          output.push(token);
+          gap.content = '<br>'.repeat(extra);
+          output.push(gap);
+          continue;
+        }
+        // List items must remain direct children of their list.
+        if (token.type !== 'list_item_open') {
+          gap.content = '<div style="height:' + extra + 'lh"></div>';
+          output.push(gap);
+        }
+      }
+    }
+    output.push(token);
+  }
+  // A paragraph at the end can have intentionally entered trailing lines.
+  const tail = state.src.match(/(?:\n[ \t]*)+$/)?.[0];
+  const trailing = (tail?.split('\n').length ?? 1) - 3;
+  if (trailing > 0 && output.at(-1)?.type === 'paragraph_close') {
+    const gap = new state.Token('html_block', '', 0);
+    gap.content = '<div style="height:' + trailing + 'lh"></div>';
+    output.push(gap);
+  }
+  state.tokens = output;
+});
 
 export function carrionOutput(source: string, mixed: boolean): string {
   return sanitizeCarrionHtml(mixed ? md.render(source) : bbHtml(source));
