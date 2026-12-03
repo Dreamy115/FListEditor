@@ -145,6 +145,29 @@ import path from 'node:path';
     await page.reload();
     assert.equal(await page.inputValue('#outputTarget'), 'carrion');
     assert.ok(await page.isChecked('#showFlistWarnings'));
+    for (const [filename, body] of [
+      [
+        'profile.html',
+        '<h2>Imported</h2><details><summary>Dossier</summary><p><strong>Notes</strong></p></details><div style="text-align: center">Centered</div>',
+      ],
+      ['profile.txt', '<h2>Imported</h2>'],
+      ['profile.md', '## Imported\n\n:::center\n**Notes**\n:::'],
+    ]) {
+      const chooser = page.waitForEvent('filechooser');
+      await page.click('#importBtn');
+      await (
+        await chooser
+      ).setFiles({ name: filename, mimeType: 'text/plain', buffer: Buffer.from(body) });
+      await page.click('#confirmYes');
+      const imported = await page.inputValue('#source');
+      assert.ok(imported.startsWith('## Imported'));
+      if (filename.endsWith('.html')) {
+        assert.ok(imported.includes(':::collapse Dossier\n**Notes**'));
+        assert.ok(imported.includes('style="text-align: center"'));
+      }
+      if (filename.endsWith('.md')) assert.ok(imported.includes(':::collapse center\n**Notes**'));
+      assert.equal(await frame.locator('h2').textContent(), 'Imported');
+    }
     await page.selectOption('#outputTarget', 'flist');
     assert.equal(await page.locator('#preview iframe').count(), 0);
     const colors = [];

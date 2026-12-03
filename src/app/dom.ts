@@ -114,6 +114,7 @@ export interface AppElements {
   localImageList: HTMLElement;
   toast: HTMLDivElement;
   appDataImport: HTMLInputElement;
+  carrionImport: HTMLInputElement;
   fileImport: HTMLInputElement;
 }
 

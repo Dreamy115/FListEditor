@@ -1,3 +1,4 @@
+import { importCarrionSource } from '../formatting/carrion-import';
 import type { AppData } from './types';
 import { isRecord } from './validation';
 import { $, source } from './dom';
@@ -201,12 +202,24 @@ export function bindImportAndBackupControls() {
     ),
   );
 
-  $('importBtn').addEventListener('click', () => $('fileImport').click());
+  const carrionExtensions = ['html', 'txt', 'md'];
+  $('importBtn').addEventListener('click', () =>
+    $(state.data.outputTarget === 'carrion' ? 'carrionImport' : 'fileImport').click(),
+  );
+  for (const id of ['fileImport', 'carrionImport'] as const) {
+    $(id).addEventListener('change', () => void importFile($(id), id === 'carrionImport'));
+  }
 
-  $('fileImport').addEventListener('change', async (e) => {
-    const file = (e.target as HTMLInputElement).files?.[0];
-    (e.target as HTMLInputElement).value = '';
+  async function importFile(input: HTMLInputElement, carrion: boolean) {
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
+    const extension = file.name.toLowerCase().split('.').pop() ?? '';
+    if (carrion && !carrionExtensions.includes(extension)) {
+      toast('Choose a Carrion .html, .txt, or .md file');
+      return;
+    }
+
     if (file.size > 1500000) {
       toast('File is too large (max 1.5 MB)');
       return;
@@ -221,7 +234,16 @@ export function bindImportAndBackupControls() {
     let name = file.name.replace(/\.(folio\.json|bbcode|txt|md|json)$/i, ''),
       mixed: boolean | undefined;
     const filename = file.name.toLowerCase();
-    if (filename.endsWith('.md')) mixed = true;
+    if (carrion) {
+      try {
+        str = importCarrionSource(str, extension);
+      } catch {
+        toast('Could not convert the Carrion profile');
+        return;
+      }
+      name = file.name.replace(/(?:\.carrion)?\.(?:html|txt|md)$/i, '');
+      mixed = true;
+    } else if (filename.endsWith('.md')) mixed = true;
     else if (filename.endsWith('.bbcode')) mixed = false;
     else if (filename.endsWith('.json')) {
       try {
@@ -254,5 +276,5 @@ export function bindImportAndBackupControls() {
     if (source.value.trim())
       requestConfirmation('Replace this draft with the imported file?', apply);
     else apply();
-  });
+  }
 }

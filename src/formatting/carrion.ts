@@ -124,6 +124,8 @@ md.inline.ruler.before('text', 'folio_macro', (state, silent) => {
   } else if (rest.startsWith('{/color}')) {
     length = 8;
     html = '</span>';
+  } else if (state.env.carrionImport) {
+    return false;
   } else if (rest.startsWith('++')) {
     const end = rest.indexOf('++', 2);
     if (end <= 2) return false;
@@ -168,7 +170,7 @@ md.block.ruler.before(
     if (silent) return true;
     const title = match[1].trim(),
       [name, ...args] = title.split(/\s+/);
-    const known = macroBlockNames.has(name);
+    const known = !state.env.carrionImport && macroBlockNames.has(name);
     const [open, close] = known ? wrapper(name, args.join(' ')) : wrapper('collapse', title);
     let stop = start + 1,
       depth = 1,
@@ -192,7 +194,7 @@ md.block.ruler.before(
       if (/^:::.+/.test(text)) depth++;
       if (text === ':::' && --depth === 0) break;
     }
-    if (name === 'font')
+    if (known && name === 'font')
       state.push('html_block', '', 0).content = bbHtml(
         markdownToBBSource(
           state.src.slice(state.bMarks[start], state.eMarks[Math.min(end - 1, stop)]),
@@ -210,7 +212,14 @@ md.block.ruler.before(
 );
 
 export function carrionOutput(source: string, mixed: boolean): string {
-  const html = mixed ? md.render(source) : bbHtml(source);
+  return sanitizeCarrionHtml(mixed ? md.render(source) : bbHtml(source));
+}
+
+export function carrionMarkdownToHtml(source: string) {
+  return sanitizeCarrionHtml(md.render(source, { carrionImport: true }));
+}
+
+export function sanitizeCarrionHtml(html: string) {
   return DOMPurify.sanitize(html, {
     ALLOWED_TAGS: tags,
     ALLOWED_ATTR: attributes,
