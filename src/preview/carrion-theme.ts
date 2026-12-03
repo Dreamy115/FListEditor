@@ -144,10 +144,15 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
   if (theme === 'carrion') return html.trim();
   const content = document.createElement('template');
   content.innerHTML = html.trim();
-  const quotes = content.content.querySelectorAll('blockquote');
+  const quotes = content.content.querySelectorAll<HTMLQuoteElement>('blockquote');
   const flistQuotes = theme.startsWith('flist-') && quotes.length > 0;
   if (flistQuotes) {
     for (const quote of quotes) {
+      // Carry the outer spacing on the quote itself so it survives surrounding
+      // site styles and works beside any kind of profile block.
+      if (!quote.style.marginTop && !quote.style.marginBlockStart) quote.style.marginTop = '1.5em';
+      if (!quote.style.marginBottom && !quote.style.marginBlockEnd)
+        quote.style.marginBottom = '1.5em';
       if (quote.firstElementChild?.classList.contains('quoteHeader')) continue;
       const title = document.createElement('div');
       title.className = 'quoteHeader';
@@ -224,11 +229,7 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
     ? scope +
       ' blockquote>.quoteHeader+p{margin-top:0}' +
       scope +
-      ' blockquote>p:last-child{margin-bottom:0}' +
-      scope +
-      ' .previewpage .description .bbcode details.bbcode-collapse+blockquote,' +
-      scope +
-      ' .previewpage .description .bbcode blockquote+hr{margin-top:1lh}'
+      ' blockquote>p:last-child{margin-bottom:0}'
     : '';
   const defaults =
     scope +

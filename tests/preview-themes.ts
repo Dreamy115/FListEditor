@@ -344,16 +344,19 @@ import path from 'node:path';
           const panel = getComputedStyle(el);
           const paragraph = getComputedStyle(el.querySelector('p')!);
           const previous = el.previousElementSibling!;
+          const next = el.nextElementSibling!;
           return [
             panel.paddingTop,
             panel.paddingBottom,
             paragraph.marginTop,
             paragraph.marginBottom,
             el.getBoundingClientRect().top - previous.getBoundingClientRect().bottom,
+            next.getBoundingClientRect().top - el.getBoundingClientRect().bottom,
           ];
         });
         assert.deepEqual(metrics.slice(0, 4), ['10px', '10px', '0px', '0px']);
         assert.ok(Number(metrics[4]) >= 12, 'A line of space separates the quote and section');
+        assert.ok(Number(metrics[5]) >= 12, 'A line of space separates the quote and divider');
       }
       await frame.locator('summary').click();
       assert.equal(await frame.locator('details').getAttribute('open'), '');
@@ -378,6 +381,14 @@ import path from 'node:path';
       try {
         await pasted.setContent('<main><h2>Outside profile</h2>' + html + '</main>');
         const exportedCard = pasted.locator('.folio-carrion-profile .previewpage');
+        if (theme === 'flist-blue') {
+          await pasted.addStyleTag({ content: 'main blockquote {margin:0}' });
+          const spacing = await exportedCard.locator('blockquote').evaluate((el) => {
+            const style = getComputedStyle(el);
+            return [style.marginTop, style.marginBottom];
+          });
+          assert.deepEqual(spacing, ['18px', '18px']);
+        }
         assert.equal(
           await exportedCard.evaluate((el) => getComputedStyle(el).backgroundColor),
           expected,
