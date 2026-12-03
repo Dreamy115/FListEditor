@@ -1,3 +1,5 @@
+import { carrionOutput } from '../formatting/carrion';
+import { importCarrionSource } from '../formatting/carrion-import';
 import { source, $ } from '../app/dom';
 import { state } from '../app/state';
 import { rememberSelection, commitEdit } from './history';
@@ -10,20 +12,29 @@ import { active } from '../app/active';
 import { updateMode } from '../characters/characters';
 import { scheduleSave, toast } from '../app/notifications';
 
+export function convertSourceMode(text: string, toMixed: boolean) {
+  return toMixed
+    ? convertEntityPreference(bbcodeToMarkdown(text, true), state.data.preferLiterals !== false)
+    : normalizeColorTags(markdownToBB(text));
+}
+
 export function switchMode(toMixed: boolean) {
-  if (state.data.mixed === toMixed) return;
+  const carrion = state.data.outputTarget === 'carrion';
+  const record = active();
+  const toHtml = carrion && !toMixed;
+  if (state.data.mixed === (toMixed || toHtml) && !!record.html === toHtml) return;
   rememberSelection();
   const oldLength = source.value.length;
   const oldStart = source.selectionStart,
     oldEnd = source.selectionEnd;
   const oldScroll = source.scrollTop;
-  const converted = toMixed
-    ? convertEntityPreference(
-        bbcodeToMarkdown(source.value, true),
-        state.data.preferLiterals !== false,
-      )
-    : normalizeColorTags(markdownToBB(source.value));
-  state.data.mixed = toMixed;
+  const converted = record.html
+    ? importCarrionSource(source.value, 'html')
+    : toHtml
+      ? carrionOutput(source.value, state.data.mixed)
+      : convertSourceMode(source.value, toMixed);
+  record.html = toHtml || undefined;
+  state.data.mixed = toMixed || toHtml;
   source.value = converted;
   // Preserve the editing position approximately after a full-source transformation.
   const start = oldLength ? Math.round((oldStart / oldLength) * converted.length) : 0;
@@ -35,7 +46,13 @@ export function switchMode(toMixed: boolean) {
   source.focus();
   commitEdit('action');
   scheduleSave();
-  toast(toMixed ? 'Converted BBCode to Markdown+' : 'Compiled Markdown+ to BBCode');
+  toast(
+    toHtml
+      ? 'Compiled Markdown+ to HTML'
+      : toMixed
+        ? 'Converted source to Markdown+'
+        : 'Compiled Markdown+ to BBCode',
+  );
 }
 
 export function bindModeControls() {

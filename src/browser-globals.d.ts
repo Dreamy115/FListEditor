@@ -21,14 +21,14 @@ declare var FolioHorizon: {
 };
 type FolioToken = import('./syntax').SyntaxToken;
 declare var FolioSyntax: {
-  tokenize(text: string, mixed: boolean): FolioToken[];
+  tokenize(text: string, mixed: boolean, html?: boolean): FolioToken[];
   isEntityTextToken(token: FolioToken): boolean;
   highlight(
     layer: HTMLElement,
     text: string,
     mixed: boolean,
     issues?: FolioDiagnostic[],
-    options?: { preferLiterals?: boolean },
+    options?: { preferLiterals?: boolean; html?: boolean },
   ): void;
   markActive(layer: HTMLElement, offset: number): void;
   paintActive(layer: HTMLElement): void;
@@ -67,6 +67,7 @@ declare var FolioScreenshot: {
 declare var FolioLocalImages: {
   readonly revision: number;
   ready: Promise<void>;
+  findHttpsId?(url: string): string | undefined;
   get(id: string): { url: string; alias: string; kind: string } | undefined;
   pick(): Promise<string | null>;
   clear(): Promise<void>;
@@ -85,10 +86,14 @@ interface HTMLElement {
   warningProblems?: FolioDiagnostic[];
 }
 
+interface HTMLIFrameElement {
+  previewDocument?(): string;
+}
 interface ComponentElement extends HTMLElement {
   cleanup?(): void;
 }
 interface HTMLElement {
+  updatePreview?(html: string): boolean;
   cleanup?(): void;
 }
 declare var html2canvas: (

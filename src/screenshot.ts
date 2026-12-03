@@ -2,6 +2,10 @@
 (() => {
   function expandedCopy(card: HTMLElement) {
     const copy = card.cloneNode(true) as HTMLElement;
+    const previewFrame = card.querySelector<HTMLIFrameElement>('iframe.carrion-profile');
+    const copiedFrame = copy.querySelector<HTMLIFrameElement>('iframe.carrion-profile');
+    if (copiedFrame && previewFrame?.previewDocument)
+      copiedFrame.srcdoc = previewFrame.previewDocument();
     copy.removeAttribute('id');
     copy.querySelectorAll<HTMLElement>('[id]').forEach((node) => node.removeAttribute('id'));
     Object.assign(copy.style, {

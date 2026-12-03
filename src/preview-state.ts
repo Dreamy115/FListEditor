@@ -85,6 +85,12 @@ interface PreviewEntry {
     }
     if (entry.key !== undefined) entry.views.set(entry.key, capture(preview, frame));
     if (entry.key === key && entry.code === code && entry.revision === revision) return;
+    const mounted = preview.firstElementChild as HTMLElement | null;
+    if (entry.key === key && mounted?.updatePreview?.(code)) {
+      entry.code = code;
+      entry.revision = revision;
+      return;
+    }
     const rendered = render(code);
     const state = entry.views.get(key);
     // Restore expanded content before mounting it so layout never sees the
@@ -92,7 +98,7 @@ interface PreviewEntry {
     const staging = preview.ownerDocument.createElement('div');
     staging.appendChild(rendered);
     restoreSections(staging, state);
-    (preview.firstElementChild as HTMLElement | null)?.cleanup?.();
+    mounted?.cleanup?.();
     preview.replaceChildren(...staging.childNodes);
     frame.scrollTop = state?.top || 0;
     frame.scrollLeft = state?.left || 0;

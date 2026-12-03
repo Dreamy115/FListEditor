@@ -1,7 +1,16 @@
+import { importCarrionSource } from '../formatting/carrion-import';
 import type { AppData } from './types';
 import { isRecord } from './validation';
 import { $, source } from './dom';
-import { state, templateEditors, characterEditors, editHistories, STORAGE, makeId } from './state';
+import {
+  state,
+  templateEditors,
+  characterEditors,
+  editHistories,
+  STORAGE,
+  makeId,
+  restoreDraftModes,
+} from './state';
 import { parsePreviewFontSize } from '../preview/preferences';
 import { setEditorTheme, setTheme } from '../preview/appearance';
 import { applyPaneSplit } from './layout';
@@ -54,13 +63,19 @@ export function validateAppBackup(record: unknown): AppData {
         typeof item.name !== 'string' ||
         typeof item.content !== 'string' ||
         item.content.length > 1500000 ||
-        ('mixed' in item && typeof item.mixed !== 'boolean')
+        ('mixed' in item && typeof item.mixed !== 'boolean') ||
+        (item.html !== undefined && typeof item.html !== 'boolean')
       )
         throw Error('Invalid character or template');
       ids.add(item.id);
     }
   }
   if (
+    (value.outputTarget !== undefined &&
+      !['flist', 'carrion'].includes(String(value.outputTarget))) ||
+    ['showFlistWarnings', 'showCarrionWarnings'].some(
+      (key) => key in value && typeof value[key] !== 'boolean',
+    ) ||
     !value.drafts.some((draft: { id: string }) => draft.id === value.active) ||
     typeof value.mixed !== 'boolean' ||
     typeof value.previewNoteDismissed !== 'boolean' ||
@@ -84,6 +99,7 @@ export function replaceAppData(next: AppData) {
   templateEditors.clear();
   characterEditors.clear();
   editHistories.clear();
+  restoreDraftModes(next);
   state.data = next;
   setEditorTheme();
   setTheme();
@@ -187,12 +203,27 @@ export function bindImportAndBackupControls() {
     ),
   );
 
-  $('importBtn').addEventListener('click', () => $('fileImport').click());
+  const carrionExtensions = ['html', 'txt', 'md'];
+  $('importBtn').addEventListener('click', () =>
+    $(state.data.outputTarget === 'carrion' ? 'carrionImport' : 'fileImport').click(),
+  );
+  $('fileImport').addEventListener('change', (event) =>
+    importFile(event.target as HTMLInputElement, false),
+  );
+  $('carrionImport').addEventListener('change', (event) =>
+    importFile(event.target as HTMLInputElement, true),
+  );
 
-  $('fileImport').addEventListener('change', async (e) => {
-    const file = (e.target as HTMLInputElement).files?.[0];
-    (e.target as HTMLInputElement).value = '';
+  async function importFile(input: HTMLInputElement, carrion: boolean) {
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
+    const extension = file.name.toLowerCase().split('.').pop() ?? '';
+    if (carrion && !carrionExtensions.includes(extension)) {
+      toast('Choose a Carrion .html, .txt, or .md file');
+      return;
+    }
+
     if (file.size > 1500000) {
       toast('File is too large (max 1.5 MB)');
       return;
@@ -207,7 +238,16 @@ export function bindImportAndBackupControls() {
     let name = file.name.replace(/\.(folio\.json|bbcode|txt|md|json)$/i, ''),
       mixed: boolean | undefined;
     const filename = file.name.toLowerCase();
-    if (filename.endsWith('.md')) mixed = true;
+    if (carrion) {
+      try {
+        str = importCarrionSource(str, extension);
+      } catch {
+        toast('Could not convert the Carrion profile');
+        return;
+      }
+      name = file.name.replace(/(?:\.carrion)?\.(?:html|txt|md)$/i, '');
+      mixed = true;
+    } else if (filename.endsWith('.md')) mixed = true;
     else if (filename.endsWith('.bbcode')) mixed = false;
     else if (filename.endsWith('.json')) {
       try {
@@ -230,6 +270,7 @@ export function bindImportAndBackupControls() {
       $('profileName').value = active().name;
       source.value = str;
       active().content = str;
+      active().html = undefined;
       if (typeof mixed === 'boolean') state.data.mixed = mixed;
       updateMode();
       syncFromEditor();
@@ -240,5 +281,5 @@ export function bindImportAndBackupControls() {
     if (source.value.trim())
       requestConfirmation('Replace this draft with the imported file?', apply);
     else apply();
-  });
+  }
 }

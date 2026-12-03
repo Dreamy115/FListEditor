@@ -1,3 +1,7 @@
+import { minifyCarrionCss } from '../formatting/carrion-export';
+import { themeCarrionProfile } from '../preview/carrion-theme';
+import { active } from '../app/active';
+import { carrionOutput, sanitizeCarrionHtml } from '../formatting/carrion';
 import { source } from '../app/dom';
 import { state } from '../app/state';
 import { markdownToBB } from '../formatting/markdown';
@@ -159,6 +163,19 @@ export function addLine(text: string) {
     s + lead.length + text.length,
     s + lead.length + text.length,
   );
+}
+
+export function getCarrionOutput() {
+  const html = active().html
+    ? sanitizeCarrionHtml(source.value)
+    : carrionOutput(source.value, state.data.mixed);
+  return themeCarrionProfile(html, state.data.theme, state.data.previewFontSize);
+}
+
+export function getOutput() {
+  return state.data.outputTarget === 'carrion'
+    ? minifyCarrionCss(getCarrionOutput())
+    : getCompiled();
 }
 
 export function getCompiled() {

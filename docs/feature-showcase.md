@@ -10,7 +10,7 @@ Text selections keep a visible caret at the active end while the source editor h
 ---
 
 :::collapse 01 / Source modes & syntax
-**Markdown+** accepts Markdown, inline macros, and block macros. **BBCode** edits native profile tags. Switching modes converts the current source in either direction and participates in undo/redo.
+**Markdown+** accepts Markdown, inline macros, and block macros. Write profiles in **Markdown+** and use **Copy BBCode** or **Export .bbcode** to generate F-List markup. **BBCode** edits existing native F-List tags. Switching modes converts the current source in either direction and participates in undo/redo.
 
 **Inline macro**
 `{color:cyan|Text}` → {color:cyan|Text}
@@ -248,7 +248,7 @@ The link toolbar button inserts a labeled link.
 4. Use the mappings table to review, replace, or remove attachments.
 
 Click an image or image placeholder in the preview to edit its mapping. Keyboard: focus the image and press **Enter / Space**.
-Mappings persist locally and are shared across characters and templates. Mapping edits preserve source text and image IDs. Local files are embedded in HTML exports.
+Mappings persist locally and are shared across characters and templates. Mapping edits preserve source text and image IDs. Standalone preview HTML can embed local files. Carrion profile HTML uses HTTPS image mappings.
 :::
 
 :::collapse 08 / Unicode fonts, symbols & references
@@ -383,3 +383,13 @@ Text inside triple backticks.
 - Full-app backups contain saved document data and settings. Session undo history, cursors, preview state, unsaved template edits, and image attachments are separate; retain image files alongside backups.
 - **Purge data:** confirms deletion of local characters, templates, settings, and image attachments, then resets the app.
 :::
+
+## Carrion output and preview
+
+Choose **Carrion (Beta)** in **Output** to copy or export profile HTML. Markdown headings retain all six levels. Tables and allowed HTML render in the Carrion preview. The live preview stays visible as you edit, preserving scroll and open sections as you edit text or rename an open section. Click a blue section title to expand or collapse it. Nested sections open independently. BBCode headings become HTML headings, collapses become details sections, and alignment becomes inline CSS. Eicons and character icons export at 50 × 50 pixels. Character icons link to their F-List profiles. Folio color macros use the default F-List Blue palette. Numeric inline images export with their HTTPS mapping and use the source label as alt text. A local file, HTTP URL, or missing mapping produces a warning and exports only the label. Character links point to their F-List profiles.
+
+Choose **Profile appearance → Carrion** to preview a draft independently of the output selection. Open the warning count below the preview to show or hide compatibility warnings for either site. Carrion warnings flag images hosted outside its documented image-host list, including mapped image URLs. Carrion offers Markdown+ and HTML source modes. HTML mode highlights tags, attributes, values, and comments. Switching to HTML compiles the draft. Switching back to Markdown+ or selecting F-List output converts the HTML to editable Markdown+. Selecting Carrion with a legacy BBCode draft open converts it to Markdown+.
+
+With Carrion output selected, choose a non-Carrion **Profile appearance** to preview and export that theme. **Copy Carrion HTML** and **Export Carrion HTML** include the theme as CSS scoped to the profile, including a loaded **Custom CSS** sheet. The Carrion preview starts with Carrion’s base styles and applies the selected theme over them. Themed exports suppress Carrion’s default line under level-one headings. Themed Carrion profiles use the selected appearance’s quote header and collapsible styling. Themed lists keep the preview’s indentation without adding a blank line above or below the list. Carrion preserves single line breaks. After the usual paragraph break, each additional source newline adds one blank line. F-List appearances add space above and below each quote. Choose the **Carrion** appearance to use Carrion’s native styling. Paste the exported HTML into Carrion's profile editor. Carrion applies its own CSS and asset restrictions. Theme exports use F-List’s hosted artwork and include built-in CSS only for elements present in the profile. Carrion profile export minifies style blocks and inline CSS.
+
+With Carrion output selected, **Import** accepts HTML, Markdown, and text files. Text files beginning with HTML markup are read as HTML. Other text files are read as Carrion Markdown. The importer and HTML mode switch produce editable Markdown+. They recover Folio alignment, colors, collapsibles, F-List icons, eicons, and existing HTTPS image mappings. Tables become pipe-delimited Markdown tables. Site-specific styling and custom HTML layout are simplified to the closest supported formatting.

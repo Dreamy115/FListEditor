@@ -4,6 +4,7 @@ import { parsePreviewFontSize } from '../preview/preferences';
 
 import type {
   ApplicationState,
+  AppData,
   TemplateSession,
   EditorContext,
   EditHistory,
@@ -64,6 +65,11 @@ export const editHistories = new Map<string, EditHistory>();
 
 export const MAX_UNDO_STATES = 180;
 
+// Legacy backups stored a single source mode for all characters.
+export function restoreDraftModes(data: AppData) {
+  for (const draft of data.drafts) draft.mixed ??= data.mixed;
+}
+
 export function initializeAppState() {
   state.diagnosticHover = undefined;
   state.data = {
@@ -108,6 +114,13 @@ export function initializeAppState() {
           customTemplates: validateCustomTemplates(loaded.customTemplates),
           drafts: valid,
           active: valid.some((d) => d.id === loaded.active) ? String(loaded.active) : valid[0].id,
+          outputTarget: loaded.outputTarget === 'carrion' ? 'carrion' : 'flist',
+          showFlistWarnings:
+            typeof loaded.showFlistWarnings === 'boolean' ? loaded.showFlistWarnings : undefined,
+          showCarrionWarnings:
+            typeof loaded.showCarrionWarnings === 'boolean'
+              ? loaded.showCarrionWarnings
+              : undefined,
           editorTheme: ['folio', 'graphite', 'forest', 'paper'].includes(String(loaded.editorTheme))
             ? String(loaded.editorTheme)
             : 'folio',
@@ -126,6 +139,7 @@ export function initializeAppState() {
       }
     }
   } catch (e) {}
+  restoreDraftModes(state.data);
   state.saveTimer = null;
   state.toastTimer = null;
   state.templateSession = null;

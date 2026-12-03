@@ -1,9 +1,10 @@
+import { importCarrionSource } from '../formatting/carrion-import';
 import { $, source } from './dom';
 import { state } from './state';
 import { refresh } from '../preview/preview';
 import { toast } from './notifications';
 import { active } from './active';
-import { getCompiled } from '../editor/editing';
+import { getOutput } from '../editor/editing';
 import { convertEntityPreference } from '../formatting/entity-preference';
 
 import { bbcodeToMarkdown } from '../formatting/bbcode';
@@ -148,19 +149,23 @@ export function bindExportControls() {
     });
   }
 
-  $('downloadCode').addEventListener('click', () => {
-    download(getCompiled(), slug() + '.bbcode');
-    toast('BBCode exported');
+  $('downloadCode').addEventListener('click', async () => {
+    const carrion = state.data.outputTarget === 'carrion';
+    if (carrion) await globalThis.FolioLocalImages?.ready;
+    download(getOutput(), slug() + (carrion ? '.carrion.html' : '.bbcode'));
+    toast(carrion ? 'Carrion HTML exported' : 'BBCode exported');
   });
 
   $('downloadMarkdown').addEventListener('click', () => {
     download(
-      state.data.mixed
-        ? source.value
-        : convertEntityPreference(
-            bbcodeToMarkdown(source.value, true),
-            state.data.preferLiterals !== false,
-          ),
+      active().html
+        ? importCarrionSource(source.value, 'html')
+        : state.data.mixed
+          ? source.value
+          : convertEntityPreference(
+              bbcodeToMarkdown(source.value, true),
+              state.data.preferLiterals !== false,
+            ),
       slug() + '.md',
       'text/markdown;charset=utf-8',
     );

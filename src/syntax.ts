@@ -103,8 +103,46 @@ interface SyntaxElement extends HTMLElement {
     if (last < text.length) tokens.push({ text: text.slice(last), kind: '' });
     return tokens;
   }
-  function tokenize(text: string, mixed: boolean) {
-    const tokens: SyntaxToken[] = lex(text, mixed).map((token) => ({ ...token, start: 0, end: 0 }));
+  function lexHtml(text: string): LexToken[] {
+    const tokens: LexToken[] = [];
+    let offset = 0;
+    const add = (value: string, kind = '') => {
+      if (value) tokens.push({ text: value, kind });
+    };
+    const markup =
+      /<!--[\s\S]*?(?:-->|$)|<!doctype\b[^>]*(?:>|$)|<\/?[a-z][\w:-]*(?=[\s/>]|$)(?:[^<>"']|"[^"]*(?:"|$)|'[^']*(?:'|$))*(?:>|(?=<|$))|&(?:#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi;
+    for (const match of text.matchAll(markup)) {
+      add(text.slice(offset, match.index));
+      const value = match[0];
+      offset = match.index + value.length;
+      const name = value.match(/^<\/?[a-z][\w:-]*/i)?.[0];
+      if (!name) {
+        add(value, value.startsWith('<!--') ? 'literal' : 'html-tag');
+        continue;
+      }
+      add(name, 'html-tag');
+      const rest = value.slice(name.length);
+      const attributes = /([^\s=/>]+)(?:(\s*=\s*)("[^"]*(?:"|$)|'[^']*(?:'|$)|[^\s>]+))?/g;
+      let end = 0;
+      for (const attr of rest.matchAll(attributes)) {
+        add(rest.slice(end, attr.index), 'html-tag');
+        add(attr[1], 'html-attribute');
+        add(attr[2] ?? '', 'html-tag');
+        add(attr[3] ?? '', 'html-value');
+        end = attr.index + attr[0].length;
+      }
+      add(rest.slice(end), 'html-tag');
+    }
+    add(text.slice(offset));
+    return tokens;
+  }
+
+  function tokenize(text: string, mixed: boolean, html = false) {
+    const tokens: SyntaxToken[] = (html ? lexHtml(text) : lex(text, mixed)).map((token) => ({
+      ...token,
+      start: 0,
+      end: 0,
+    }));
     const stacks: Record<string, OpenDelimiter[]> = { block: [], macro: [], tag: [] };
     let offset = 0;
     for (const token of tokens) {
@@ -186,10 +224,10 @@ interface SyntaxElement extends HTMLElement {
     text: string,
     mixed: boolean,
     problems?: FolioDiagnostic[],
-    options: { preferLiterals?: boolean } = {},
+    options: { preferLiterals?: boolean; html?: boolean } = {},
   ) {
     const fragment = document.createDocumentFragment();
-    const tokens = tokenize(text, mixed);
+    const tokens = tokenize(text, mixed, options.html);
     // Split only the painted spans. Original tokens retain their pairing and
     // offsets for active-section highlighting and caret navigation.
     const paintTokens = tokens.flatMap((token) => {
@@ -279,6 +317,7 @@ interface SyntaxElement extends HTMLElement {
         if (!pieces[i]) continue;
         const markGlyphs =
           mixed &&
+          !options.html &&
           options.preferLiterals &&
           isEntityTextToken(token) &&
           /[^\x00-\x7f]/u.test(pieces[i]);

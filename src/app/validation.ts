@@ -4,5 +4,5 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 /** Convert an unknown caught value into a user-facing error message. */
 export function errorMessage(error: unknown): string {
-  return error instanceof Error ? errorMessage(error) : String(error);
+  return error instanceof Error ? error.message : String(error);
 }

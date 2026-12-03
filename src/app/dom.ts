@@ -50,7 +50,6 @@ export interface AppElements {
   guideExamples: HTMLDivElement;
   preferLiterals: HTMLInputElement;
   literalPreferenceHelp: HTMLSpanElement;
-  modeHint: HTMLSpanElement;
   mixedMode: HTMLButtonElement;
   bbMode: HTMLButtonElement;
   sourceGutter: HTMLDivElement;
@@ -60,6 +59,9 @@ export interface AppElements {
   source: HTMLTextAreaElement;
   stats: HTMLSpanElement;
   saveStatus: HTMLSpanElement;
+  outputTarget: HTMLSelectElement;
+  showFlistWarnings: HTMLInputElement;
+  showCarrionWarnings: HTMLInputElement;
   copyCode: HTMLButtonElement;
   downloadCode: HTMLButtonElement;
   downloadMarkdown: HTMLButtonElement;
@@ -111,6 +113,7 @@ export interface AppElements {
   localImageList: HTMLElement;
   toast: HTMLDivElement;
   appDataImport: HTMLInputElement;
+  carrionImport: HTMLInputElement;
   fileImport: HTMLInputElement;
 }
 

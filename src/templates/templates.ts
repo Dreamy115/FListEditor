@@ -1,3 +1,4 @@
+import { importCarrionSource } from '../formatting/carrion-import';
 import { storeNewCharacter } from '../app/notifications';
 import { $, source } from '../app/dom';
 import {
@@ -26,7 +27,12 @@ import { requestApplyTemplate } from './application';
 export let templateChoiceValue = '';
 
 export function templateFormSnapshot() {
-  return JSON.stringify([$('profileName').value, source.value, state.data.mixed]);
+  return JSON.stringify([
+    $('profileName').value,
+    source.value,
+    state.data.mixed,
+    ...(state.templateSession?.html ? ['html'] : []),
+  ]);
 }
 
 export function templateDirty() {
@@ -243,6 +249,7 @@ export function cloneTemplate(key: string) {
     mixed = true;
   if (editor) {
     ({ name, content, mixed } = editor);
+    if (editor.html) content = importCarrionSource(content, 'html');
   } else if (key.startsWith('custom:')) {
     const record = state.data.customTemplates.find((record) => record.id === key.slice(7));
     if (!record) return;
@@ -280,7 +287,11 @@ export function cloneTemplate(key: string) {
 export function saveCustomTemplate() {
   if (!state.templateSession) return null;
   const name = $('profileName').value.trim().slice(0, 100),
-    content = state.data.mixed ? source.value : bbcodeToMarkdown(source.value, true);
+    content = state.templateSession?.html
+      ? importCarrionSource(source.value, 'html')
+      : state.data.mixed
+        ? source.value
+        : bbcodeToMarkdown(source.value, true);
   if (!name) {
     $('templateStatus').textContent = 'Enter a template name above.';
     $('profileName').focus();
@@ -350,7 +361,11 @@ export function initializeTemplateEditors() {
 
   $('applyTemplate').addEventListener('click', () => {
     if (!state.templateSession) return;
-    const content = state.data.mixed ? source.value : bbcodeToMarkdown(source.value, true);
+    const content = state.templateSession?.html
+      ? importCarrionSource(source.value, 'html')
+      : state.data.mixed
+        ? source.value
+        : bbcodeToMarkdown(source.value, true);
     requestApplyTemplate(
       content,
       $('profileName').value.trim() || 'Untitled template',
@@ -371,6 +386,7 @@ export function initializeTemplateEditors() {
       name: uniqueCharacterName(name),
       content: source.value,
       mixed: state.data.mixed,
+      html: state.templateSession.html,
     };
     if (!storeNewCharacter(character)) return;
     loadDraft(character.id);
@@ -401,7 +417,12 @@ export function initializeTemplateEditors() {
     if (
       [...templateEditors.values()].some(
         (session) =>
-          JSON.stringify([session.name, session.content, session.mixed]) !== session.snapshot,
+          JSON.stringify([
+            session.name,
+            session.content,
+            session.mixed,
+            ...(session.html ? ['html'] : []),
+          ]) !== session.snapshot,
       )
     ) {
       e.preventDefault();

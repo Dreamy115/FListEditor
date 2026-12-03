@@ -164,14 +164,10 @@ export function inlineMarkdown(text: string, protectedParts: string[] = [], issu
         '[/' +
         tag +
         ']';
-    } else if (
-      ['user', 'icon', 'eicon'].includes(name) &&
-      arg &&
-      body === undefined &&
-      !/[\[\]{}]/.test(arg)
-    )
-      compiled = '[' + name + ']' + arg + '[/' + name + ']';
-    else if (['img', 'image'].includes(name) && arg) {
+    } else if (['user', 'icon', 'eicon'].includes(name)) {
+      const label = name === 'icon' && !arg ? (body ?? '').trim() : body === undefined ? arg : '';
+      if (label && !/[\[\]{}]/.test(label)) compiled = '[' + name + ']' + label + '[/' + name + ']';
+    } else if (['img', 'image'].includes(name) && arg) {
       if (/^\d+$/.test(arg))
         compiled = '[img=' + arg + ']' + (body === undefined ? '' : body) + '[/img]';
       else if (body === undefined && safeUrl(arg)) compiled = '[img]' + arg + '[/img]';

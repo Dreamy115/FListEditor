@@ -45,7 +45,9 @@ function setup({ content = 'Original', mixed = true, template = false } = {}) {
       confirmation = fn;
     },
   });
-  units.load(context, 'app/backups', { effects: ["$('importBtn')", "$('fileImport')"] });
+  units.load(context, 'app/backups', {
+    effects: ["$('importBtn')", "$('fileImport')", 'async function importFile'],
+  });
   return {
     record,
     source,

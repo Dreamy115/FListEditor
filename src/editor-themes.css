@@ -232,6 +232,9 @@
 .editor-shell .source-section-band{background:var(--editor-section)}
 .editor-shell .syntax-active-delimiter{background:var(--editor-delimiter);text-shadow:0 0 4px var(--editor-glow)}
 .editor-shell .syntax-unmatched{text-decoration-color:var(--editor-warning)}
+.editor-shell .syntax-html-tag{color:var(--editor-tag0)}
+.editor-shell .syntax-html-attribute{color:var(--editor-macro0)}
+.editor-shell .syntax-html-value{color:var(--editor-literal)}
 .editor-shell .syntax-tag{color:var(--editor-tag0)}
 .editor-shell .syntax-tag.syntax-depth-1{color:var(--editor-tag1)}
 .editor-shell .syntax-tag.syntax-depth-2{color:var(--editor-tag2)}
