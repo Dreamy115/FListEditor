@@ -350,7 +350,8 @@ import path from 'node:path';
       assert.ok(html.includes('<style>'));
       assert.ok(html.includes('https://static.f-list.net/images/icons/chevron-expand.png'));
       assert.ok(!html.includes('data:image'));
-      assert.ok(html.length < 40_000);
+      assert.ok(html.length < 20_000, 'The fixture should leave room for profile text');
+      assert.ok(html.includes('details') && html.includes(':not([open])'));
 
       assert.ok(!/\n[\t ]*\n/.test(html.slice(0, html.indexOf('</style>'))));
       assert.ok(html.includes('<pre>Keep  spaces\n  and indentation</pre>'));
@@ -376,7 +377,7 @@ import path from 'node:path';
       name: 'carrion-custom.css',
       mimeType: 'text/css',
       buffer: Buffer.from(
-        '.previewpage {background:#123456; font-family: monospace} @media(min-width:1px){.description {letter-spacing:3px}}',
+        '.previewpage {background:#123456} .previewpage {font-family: monospace} .description p {} @media(min-width:1px){.description {letter-spacing:3px}}',
       ),
     });
     const styledCard = frame.locator('.folio-carrion-profile .previewpage');
@@ -393,6 +394,11 @@ import path from 'node:path';
       await frame.locator('blockquote').evaluate((el) => getComputedStyle(el).fontFamily),
       'monospace',
     );
+    const customDocument = await page
+      .locator('#preview iframe')
+      .evaluate((el) => (el as HTMLIFrameElement).previewDocument!());
+    assert.ok(!/\{\s*\}/.test(customDocument));
+    assert.match(customDocument, /background:rgb\(18, 52, 86\);font-family:monospace\}/);
     await page.selectOption('#theme', 'carrion');
     assert.equal(await frame.locator('.folio-carrion-profile').count(), 0);
     assert.equal(

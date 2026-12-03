@@ -18,62 +18,110 @@ const palette = new Map(
   }),
 );
 
-function scopedSelectors(selector: string) {
-  const selectors: string[] = [];
+function splitCssList(css: string, separator: ',' | ';') {
+  const parts: string[] = [];
   let depth = 0;
   let quote = '';
   let start = 0;
-  for (let i = 0; i < selector.length; i++) {
-    const char = selector[i];
+  for (let i = 0; i < css.length; i++) {
+    const char = css[i];
     if (char === '\\') {
       i++;
     } else if (quote) {
       if (char === quote) quote = '';
     } else if (char === '"' || char === "'") {
       quote = char;
-    } else if (char === '(' || char === '[') {
+    } else if (char === '(' || char === '[' || char === '{') {
       depth++;
-    } else if (char === ')' || char === ']') {
+    } else if (char === ')' || char === ']' || char === '}') {
       depth--;
-    } else if (char === ',' && !depth) {
-      selectors.push(selector.slice(start, i).trim());
+    } else if (char === separator && !depth) {
+      parts.push(css.slice(start, i).trim());
       start = i + 1;
     }
   }
-  selectors.push(selector.slice(start).trim());
-  return selectors.map((part) => scope + ' ' + part).join(', ');
+  parts.push(css.slice(start).trim());
+  return parts;
 }
 
-function scopeRules(rules: CSSRuleList, theme: string, custom: boolean): string {
-  return Array.from(rules, (rule) => {
+type ExportRule = { selector: string; declarations: string };
+
+function canMatch(profile: DocumentFragment, selector: string) {
+  // Probe markup without requiring an active pointer, focus or disclosure state.
+  // Leave unsupported selectors alone so the export browser can evaluate them.
+  const probe = selector
+    .replace(
+      /:not\(\[open\]\)|\[open\]|:(?:hover|focus(?:-visible|-within)?|active|visited|target)\b/g,
+      ':is(*)',
+    )
+    .replace(/::?before\b|::?after\b|::marker\b/g, '');
+  try {
+    return !!profile.querySelector(probe);
+  } catch {
+    return true;
+  }
+}
+
+function scopeRules(
+  rules: CSSRuleList,
+  theme: string,
+  custom: boolean,
+  profile: DocumentFragment,
+): string {
+  let css = '';
+  let previous: ExportRule | undefined;
+  const flush = () => {
+    if (previous) css += previous.selector + '{' + previous.declarations.replace(/;$/, '') + '}';
+    previous = undefined;
+  };
+  const emit = (selector: string, declarations: string) => {
+    if (!selector || !declarations) return;
+    if (previous?.selector === selector) {
+      // CSSOM serializes declarations with a trailing semicolon.
+      previous.declarations += declarations;
+    } else if (previous?.declarations === declarations) {
+      previous.selector += ',' + selector;
+    } else {
+      flush();
+      previous = { selector, declarations };
+    }
+  };
+
+  for (const rule of rules) {
     if (rule.type === CSSRule.MEDIA_RULE || rule.type === CSSRule.SUPPORTS_RULE) {
       const group = rule as CSSConditionRule;
-      const body = scopeRules(group.cssRules, theme, custom);
-      const kind = rule.type === CSSRule.MEDIA_RULE ? 'media' : 'supports';
-      return body ? '@' + kind + ' ' + group.conditionText + '{' + body + '}' : '';
+      const body = scopeRules(group.cssRules, theme, custom, profile);
+      if (body) {
+        flush();
+        const kind = rule.type === CSSRule.MEDIA_RULE ? 'media' : 'supports';
+        css += '@' + kind + ' ' + group.conditionText + '{' + body + '}';
+      }
+      continue;
     }
-    if (rule.type !== CSSRule.STYLE_RULE) return '';
+    if (rule.type !== CSSRule.STYLE_RULE) continue;
     const style = rule as CSSStyleRule;
     const selector = style.selectorText;
     if (selector === ':root' || selector === ':root[data-flist-scheme="' + theme + '"]') {
-      // Only carry palette variables onto the profile root.
       const colors = Array.from(style.style)
         .filter((name) => name.startsWith('--flist-') && !name.startsWith('--flist-art-'))
         .map((name) => name + ':' + style.style.getPropertyValue(name) + ';')
         .join('');
-      return colors ? scope + '{' + colors + '}' : '';
+      emit(scope, colors);
+      continue;
     }
-    if (!custom && !/\.(?:previewpage|description|bbcode)\b/.test(selector)) return '';
-    // Carrion disclosures use native details without the editor's JS state classes.
+    if (!custom && style.style.cssText.includes('data:image/svg+xml')) {
+      // Native disclosures supply their own markers.
+      continue;
+    }
     const native = selector
       .replace(/\.collapsed\b/g, ':not([open])')
       .replace(/\.bbcode-collapse-header-down\b/g, '.bbcode-collapse-header')
       .replace(/\.bbcode-collapse-header-up\b/g, '.bbcode-collapse-header');
-    if (!custom && style.style.cssText.includes('data:image/svg+xml')) {
-      // Horizon embeds SVG masks for renderer-specific icons. Native Carrion
-      // disclosures have their own markers and do not need those masks.
-      return '';
-    }
+    const scoped = splitCssList(native, ',')
+      .filter((part) => custom || /\.(?:previewpage|description|bbcode)\b/.test(part))
+      .map((part) => scope + ' ' + part)
+      .filter((part) => (theme === 'custom-css' && custom) || canMatch(profile, part))
+      .join(',');
     const declarations =
       theme === 'folio-classified' && custom
         ? style.style.cssText.replace(
@@ -81,15 +129,21 @@ function scopeRules(rules: CSSRuleList, theme: string, custom: boolean): string 
             '',
           )
         : style.style.cssText;
-    return scopedSelectors(native) + '{' + declarations + '}';
-  }).join('');
+    const compact = splitCssList(declarations, ';')
+      .filter(Boolean)
+      .map((declaration) => declaration.replace(/^([\w-]+): +(?=\S)/, '$1:') + ';')
+      .join('');
+    emit(scoped, compact);
+  }
+  flush();
+  return css;
 }
 
 // Use the same scoped fragment in the preview, clipboard and profile download.
 export function themeCarrionProfile(html: string, theme: string, size: string) {
   if (theme === 'carrion') return html.trim();
   const content = document.createElement('template');
-  content.innerHTML = html;
+  content.innerHTML = html.trim();
   for (const details of content.content.querySelectorAll('details')) {
     details.classList.add('bbcode-collapse');
     const summary = details.querySelector(':scope > summary');
@@ -122,12 +176,22 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
     else img.classList.add('inline-image');
   }
 
+  const themeClass = theme === 'default' ? '' : ' ' + theme.replace(/[^a-z0-9-]/gi, '');
+  const profile = document.createElement('template');
+  profile.innerHTML =
+    '<div class="folio-carrion-profile"><div class="previewpage' +
+    themeClass +
+    '"><div class="description"><div class="bbcode"></div></div></div></div>';
+  profile.content.querySelector('.bbcode')!.append(content.content);
+
   const fontSize = size === 'site' ? (theme.startsWith('flist-') ? '12' : '16') : size;
   const css = sheets
     .map((id) => {
       if (id === 'folioFlistStyles' && !theme.startsWith('flist-')) return '';
       const owner = document.getElementById(id) as HTMLStyleElement | HTMLLinkElement | null;
-      return owner?.sheet ? scopeRules(owner.sheet.cssRules, theme, id === 'folioPreviewCss') : '';
+      return owner?.sheet
+        ? scopeRules(owner.sheet.cssRules, theme, id === 'folioPreviewCss', profile.content)
+        : '';
     })
     .join('');
   const artwork = Object.entries(flistArtwork)
@@ -167,14 +231,10 @@ export function themeCarrionProfile(html: string, theme: string, size: string) {
     ' summary.bbcode-collapse-header{display:list-item;cursor:pointer;}' +
     scope +
     ' img{max-width:100%;}';
-  const themeClass = theme === 'default' ? '' : ' ' + theme.replace(/[^a-z0-9-]/gi, '');
   return (
     '<style>' +
     (css + defaults).replace(/<\/style/gi, '\\3c /style') +
-    '</style>\n<div class="folio-carrion-profile"><div class="previewpage' +
-    themeClass +
-    '"><div class="description"><div class="bbcode">' +
-    content.innerHTML.trim() +
-    '</div></div></div></div>'
+    '</style>\n' +
+    profile.innerHTML
   );
 }
