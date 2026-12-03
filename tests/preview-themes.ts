@@ -25,6 +25,23 @@ import path from 'node:path';
     assert.equal(await page.inputValue('#source'), original);
     await page.fill(
       '#source',
+      'Outside\n\n:::center\n**First**\nSecond\n\n\nThird\n:::right\nNested\n:::\n\n> Quoted\n\n# Heading\n:::\n',
+    );
+    const frame = page.frameLocator('#preview iframe');
+    const aligned = frame.locator('div[style*="text-align: center"]');
+    assert.equal(await aligned.locator('strong').textContent(), 'First');
+    assert.equal(await aligned.locator(':scope > p').count(), 0);
+    assert.equal(await aligned.locator(':scope > br').count(), 4);
+    assert.equal(await aligned.locator('div[style*="text-align: right"]').innerHTML(), 'Nested');
+    assert.equal(await aligned.locator('blockquote p').textContent(), 'Quoted');
+    assert.equal(await aligned.locator('h1').textContent(), 'Heading');
+    await page.click('#bbMode');
+    const alignmentHtml = await page.inputValue('#source');
+    assert.ok(alignmentHtml.includes('<p>Outside</p>'));
+    assert.ok(alignmentHtml.includes('<strong>First</strong><br>Second<br><br><br>Third'));
+    await page.click('#mixedMode');
+    await page.fill(
+      '#source',
       [
         '### Pilot',
         '',
@@ -45,7 +62,6 @@ import path from 'node:path';
         '{user:Ada}',
       ].join('\n'),
     );
-    const frame = page.frameLocator('#preview iframe');
     assert.equal(await frame.locator('h3').textContent(), 'Pilot');
     const mounted = await page.locator('#preview iframe').elementHandle();
     const beforeEdit = await page.inputValue('#source');

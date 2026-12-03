@@ -23,7 +23,14 @@ const md = new MarkdownIt({ html: true, breaks: true });
 // Carrion can display physical newlines in pasted HTML. A rendered break
 // already represents the source newline, so emit just the tag.
 md.renderer.rules.softbreak = md.renderer.rules.hardbreak = () => '<br>';
+for (const type of ['paragraph_open', 'paragraph_close']) {
+  md.renderer.rules[type] = (tokens, index, options, _env, renderer) => {
+    const content = tokens[index].meta?.alignmentContent;
+    return typeof content === 'string' ? content : renderer.renderToken(tokens, index, options);
+  };
+}
 const escape = md.utils.escapeHtml;
+const alignments = new Set(['left', 'right', 'center', 'justify']);
 const simple: Record<string, string> = {
   b: 'strong',
   i: 'em',
@@ -56,8 +63,7 @@ export const flistColors: Record<string, string> = {
 
 function wrapper(tag: string, arg = '', nativeColor = false): [string, string] {
   if (Object.hasOwn(simple, tag)) return ['<' + simple[tag] + '>', '</' + simple[tag] + '>'];
-  if (['left', 'right', 'center', 'justify'].includes(tag))
-    return ['<div style="text-align: ' + tag + '">', '</div>'];
+  if (alignments.has(tag)) return ['<div style="text-align: ' + tag + '">', '</div>'];
   if (tag === 'indent') return ['<div style="margin-left: 2em">', '</div>'];
   if (tag === 'collapse')
     return [
@@ -217,11 +223,25 @@ md.block.ruler.before(
         ),
       );
     else {
-      const opening = state.push('html_block', '', 0);
+      const opening = state.push('html_block', '', 1);
       opening.content = open;
       opening.map = [start, start + 1];
+      const bodyStart = state.tokens.length;
       state.md.block.tokenize(state, start + 1, stop);
-      const closing = state.push('html_block', '', 0);
+      if (known && alignments.has(name)) {
+        for (let i = bodyStart; i < state.tokens.length; i++) {
+          const token = state.tokens[i];
+          if (token.level !== opening.level + 1) continue;
+          if (token.type === 'paragraph_open') {
+            const previous = state.tokens[i - 1];
+            token.meta = {
+              alignmentContent: previous.type === 'paragraph_close' ? '<br><br>' : '',
+            };
+          }
+          if (token.type === 'paragraph_close') token.meta = { alignmentContent: '' };
+        }
+      }
+      const closing = state.push('html_block', '', -1);
       closing.content = close;
       if (close && stop < end) closing.map = [stop, stop + 1];
     }
