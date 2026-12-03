@@ -60,11 +60,16 @@ import path from 'node:path';
     await page.check('#showFlistWarnings');
     await page.check('#showCarrionWarnings');
     await page.click('#warningCount');
+    assert.ok(await page.isDisabled('#bbMode'));
+    await page.selectOption('#outputTarget', 'flist');
     await page.click('#bbMode');
     await page.fill(
       '#source',
       '[heading]Pilot[/heading][collapse=More][b]Hello[/b][/collapse][eicon]wave[/eicon]',
     );
+    await page.selectOption('#outputTarget', 'carrion');
+    assert.ok(await page.isDisabled('#bbMode'));
+    assert.equal(await page.locator('#mixedMode').getAttribute('aria-pressed'), 'true');
     assert.equal(await frame.locator('h2').textContent(), 'Pilot');
     assert.equal(await frame.locator('summary').textContent(), 'More');
     const exported = page.waitForEvent('download');

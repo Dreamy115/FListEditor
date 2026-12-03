@@ -10,19 +10,20 @@ import { active } from '../app/active';
 import { updateMode } from '../characters/characters';
 import { scheduleSave, toast } from '../app/notifications';
 
+export function convertSourceMode(text: string, toMixed: boolean) {
+  return toMixed
+    ? convertEntityPreference(bbcodeToMarkdown(text, true), state.data.preferLiterals !== false)
+    : normalizeColorTags(markdownToBB(text));
+}
+
 export function switchMode(toMixed: boolean) {
-  if (state.data.mixed === toMixed) return;
+  if ((!toMixed && state.data.outputTarget === 'carrion') || state.data.mixed === toMixed) return;
   rememberSelection();
   const oldLength = source.value.length;
   const oldStart = source.selectionStart,
     oldEnd = source.selectionEnd;
   const oldScroll = source.scrollTop;
-  const converted = toMixed
-    ? convertEntityPreference(
-        bbcodeToMarkdown(source.value, true),
-        state.data.preferLiterals !== false,
-      )
-    : normalizeColorTags(markdownToBB(source.value));
+  const converted = convertSourceMode(source.value, toMixed);
   state.data.mixed = toMixed;
   source.value = converted;
   // Preserve the editing position approximately after a full-source transformation.

@@ -10,7 +10,7 @@ Text selections keep a visible caret at the active end while the source editor h
 ---
 
 :::collapse 01 / Source modes & syntax
-**Markdown+** accepts Markdown, inline macros, and block macros. **BBCode** edits native profile tags. Switching modes converts the current source in either direction and participates in undo/redo.
+**Markdown+** accepts Markdown, inline macros, and block macros. Write profiles in **Markdown+** and use **Copy BBCode** or **Export .bbcode** to generate F-List markup. **BBCode (legacy)** edits existing native F-List tags. Switching modes converts the current source in either direction and participates in undo/redo.
 
 **Inline macro**
 `{color:cyan|Text}` → {color:cyan|Text}
@@ -388,4 +388,4 @@ Text inside triple backticks.
 
 Choose **Carrion** in **Output** to copy or export profile HTML. Markdown headings retain all six levels. Tables, nested collapsibles, and allowed HTML work in the Carrion preview. BBCode headings become HTML headings, collapses become details sections, and alignment becomes inline CSS. F-List character links, icons, eicons, and numeric inline images export their text or label. Use a hosted image URL for Carrion images.
 
-Choose **Profile appearance → Carrion** to preview a draft independently of the output selection. Open the warning count below the preview to show or hide compatibility warnings for either site. Selecting an output target leaves your editable source intact.
+Choose **Profile appearance → Carrion** to preview a draft independently of the output selection. Open the warning count below the preview to show or hide compatibility warnings for either site. Carrion locks the editor to Markdown+. Selecting Carrion with a legacy BBCode draft open converts that draft to Markdown+.

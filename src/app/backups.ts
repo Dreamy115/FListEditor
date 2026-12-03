@@ -1,7 +1,15 @@
 import type { AppData } from './types';
 import { isRecord } from './validation';
 import { $, source } from './dom';
-import { state, templateEditors, characterEditors, editHistories, STORAGE, makeId } from './state';
+import {
+  state,
+  templateEditors,
+  characterEditors,
+  editHistories,
+  STORAGE,
+  makeId,
+  restoreDraftModes,
+} from './state';
 import { parsePreviewFontSize } from '../preview/preferences';
 import { setEditorTheme, setTheme } from '../preview/appearance';
 import { applyPaneSplit } from './layout';
@@ -89,6 +97,7 @@ export function replaceAppData(next: AppData) {
   templateEditors.clear();
   characterEditors.clear();
   editHistories.clear();
+  restoreDraftModes(next);
   state.data = next;
   setEditorTheme();
   setTheme();

@@ -1,3 +1,4 @@
+import { updateMode } from '../characters/characters';
 import { markdownToBB } from '../formatting/markdown';
 import { carrionDiagnosticSource, carrionOutput, carrionWarnings } from '../formatting/carrion';
 import { renderCarrion } from './carrion';
@@ -114,8 +115,8 @@ export function bindPreviewEvents() {
   $('outputTarget').addEventListener('change', () => {
     state.data.outputTarget = $('outputTarget').value === 'carrion' ? 'carrion' : 'flist';
     state.data.theme = state.data.outputTarget === 'carrion' ? 'carrion' : 'flist-blue';
+    updateMode();
     setTheme();
-    persist();
   });
   for (const key of ['showFlistWarnings', 'showCarrionWarnings'] as const)
     $(key).addEventListener('change', () => {

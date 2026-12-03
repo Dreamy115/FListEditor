@@ -1,8 +1,10 @@
+import { convertSourceMode } from '../editor/mode';
 import { storeNewCharacter } from '../app/notifications';
 import { $, source } from '../app/dom';
 import { state, characterEditors, makeId, editHistories } from '../app/state';
 import { toast, persist, clearConfirmation } from '../app/notifications';
 import {
+  updateTemplateStatus,
   renderTemplateTargets,
   setTemplateEditorUI,
   renderCustomTemplates,
@@ -191,6 +193,15 @@ export function loadDraft(id: string) {
 }
 
 export function updateMode() {
+  const carrion = state.data.outputTarget === 'carrion';
+  if (carrion && !state.data.mixed) {
+    source.value = convertSourceMode(source.value, true);
+    state.data.mixed = true;
+    active().content = source.value;
+    active().mixed = true;
+    if (state.templateSession) updateTemplateStatus();
+  }
+  $('bbMode').disabled = carrion;
   $('preferLiterals').checked = state.data.preferLiterals !== false;
   $('preferLiterals').disabled = !state.data.mixed;
   if (state.templateSession) state.templateSession.mixed = state.data.mixed;
@@ -199,9 +210,9 @@ export function updateMode() {
   $('bbMode').classList.toggle('active', !state.data.mixed);
   $('mixedMode').setAttribute('aria-pressed', String(state.data.mixed));
   $('bbMode').setAttribute('aria-pressed', String(!state.data.mixed));
-  $('modeHint').textContent = state.data.mixed
-    ? 'Markdown and custom macros. Switch to BBCode to compile; switch back to decompile.'
-    : 'Plain F-List BBCode. Switch to Markdown+ to decompile into editable Markdown and macros.';
+  $('modeHint').textContent = carrion
+    ? 'Carrion uses Markdown+. Choose F-List output to use the legacy BBCode editor.'
+    : 'Write in Markdown+, then use Copy BBCode or Export .bbcode. Legacy BBCode mode is available for existing profiles.';
   refresh();
   persist();
 }

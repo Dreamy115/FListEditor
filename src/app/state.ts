@@ -4,6 +4,7 @@ import { parsePreviewFontSize } from '../preview/preferences';
 
 import type {
   ApplicationState,
+  AppData,
   TemplateSession,
   EditorContext,
   EditHistory,
@@ -63,6 +64,11 @@ export const templateEditors = new Map<string, TemplateSession>(),
 export const editHistories = new Map<string, EditHistory>();
 
 export const MAX_UNDO_STATES = 180;
+
+// Legacy backups stored a single source mode for all characters.
+export function restoreDraftModes(data: AppData) {
+  for (const draft of data.drafts) draft.mixed ??= data.mixed;
+}
 
 export function initializeAppState() {
   state.diagnosticHover = undefined;
@@ -133,6 +139,7 @@ export function initializeAppState() {
       }
     }
   } catch (e) {}
+  restoreDraftModes(state.data);
   state.saveTimer = null;
   state.toastTimer = null;
   state.templateSession = null;
