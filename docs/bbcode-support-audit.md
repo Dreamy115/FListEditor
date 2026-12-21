@@ -16,7 +16,7 @@ All **23 documented tag names** are present in Folio's native BBCode allowlist, 
 
 The 12 documented colors match the renderer and editor presets. The F-List preview themes explicitly place `sub` on the baseline and `sup` at the top, matching the wiki's unusual description rather than ordinary HTML subscript behavior (`src/flist-themes.css:85`). Quote headers, block alignment, headings, indentation, and interactive collapsibles are implemented.
 
-Markdown+ deliberately treats native bracket tags as literal text; native tags belong in BBCode mode. This is an intentional source-mode rule, not missing tag support. Equivalent Markdown/macros exist for every listed tag (`docs/conversion-maps.md`).
+Markdown+ passes bracket tags through to F-List. Use backticks to show them literally. Equivalent Markdown/macros exist for every listed tag (`docs/conversion-maps.md`).
 
 ## Findings
 

@@ -1,10 +1,8 @@
 # Markdown-first conversion
 
-Markdown+ accepts Markdown and macros only. Raw `[b]`, `[img=123]`, `[noparse]`,
-and other bracket expressions are literal text here. Standard Markdown links and
-image syntax are parsed as Markdown, although external images trigger a warning.
-Use BBCode mode for native tags. Decompilation emits Markdown/macros for supported
-formatting rather than relying on raw BBCode in Markdown source.
+Markdown+ converts Markdown links and images before passing remaining bracket
+expressions through to F-List. External images trigger a warning.
+Decompilation converts supported BBCode formatting to Markdown or macros.
 
 Decompilation tries standard Markdown before extensions. Each local fallback
 rewrite must compile back to exactly the same BBCode and significant whitespace.
@@ -69,16 +67,12 @@ possible. BBCode-mode H1 inserts the equivalent heading + big tags. Multiline
 headings and formatting that have no supported standard form retain block macros.
 
 
-## Literal brackets
+## Brackets and literal text
 
-`and he was [there]` compiles to
-`and he was [noparse][there][/noparse]` and decompiles back to the original prose.
-This also applies to supported tag names: `[b]text[/b]` in Markdown+ displays the
-brackets literally. Use `**text**` or `{b|text}` to format that text.
-
-Generated noparse wrappers are removed when the resulting Markdown recompiles
-exactly. Explicit literal code may retain backticks, fences, or a literal macro
-to keep its contents inactive. Literal closing `[/noparse]` text is split safely
+`and he was [there]` exports unchanged. F-List interprets recognized tags such
+as `[b]text[/b]` as formatting. Use `` `[there]` `` to export
+`[noparse][there][/noparse]`. Decompilation preserves explicit protection
+with backticks, fences, or a literal macro. Literal closing `[/noparse]` text is split safely
 in the output so it cannot terminate its own protection.
 
 ## Unicode fonts

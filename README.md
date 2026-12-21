@@ -77,14 +77,12 @@ Create an empty remote repository and follow its instructions for adding the rem
 
 ## Source modes and Unicode fonts
 
-Markdown+ accepts Markdown and macros only. Square-bracket text, including
-`[b]`, `[color=purple]` and `[noparse]`, is literal text in this mode. Standard
-Markdown links still work. Use BBCode mode to edit native tags; use backticks,
-`{noparse|text}`, or fenced code blocks for literal Markdown examples.
-
-For example, `and he was [there]` exports as
-`and he was [noparse][there][/noparse]`. Decompilation removes the generated
-wrapper and restores the literal bracket expression.
+Markdown+ passes square-bracket text through to F-List. For example, `[there]`
+exports unchanged and `[b]text[/b]` renders as bold. Markdown links and images
+still convert normally. To display tags literally, use backticks.
+For example, `` `[b]text[/b]` `` exports as `[noparse][b]text[/b][/noparse]`
+and converts back to the same backtick span. Fenced code blocks and
+`{noparse|text}` also protect literal text.
 
 The **Font** dropdown applies Unicode alphabets, rather than unsupported F-List
 font tags. Available macro names are `smallcaps`, `bold`, `doublestruck`, `italic`,
