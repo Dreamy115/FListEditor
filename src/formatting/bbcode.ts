@@ -1,5 +1,4 @@
 import { safeUrl } from './urls';
-import { escapePlainMarkdown } from './escaping';
 
 import { restoreBBCodeWhitespace, markdownToBBSource, markdownToBB } from './markdown';
 import { normalizeColorTags, colorSafe } from './colors';
@@ -209,11 +208,6 @@ export function bbcodeToMarkdownSource(input: string, escapePlain: boolean = tru
     if (node.text !== undefined) return decompileFonts(node.text, escapePlain);
     if (!node.tag) return children(node);
     if (node.unclosed) return raw(node);
-    if (node.tag === 'noparse') {
-      const literal = node.children.map(raw).join(''),
-        candidate = escapePlainMarkdown(literal);
-      if (markdownToBB(candidate) === raw(node)) return candidate;
-    }
     const tag = node.tag,
       content = children(node),
       plain = node.children.map(raw).join('');

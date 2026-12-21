@@ -196,8 +196,8 @@ export function inlineMarkdown(text: string, protectedParts: string[] = [], issu
     const char = decodeCharacterReference(reference);
     return char === null ? reference : protect(/[\[\]]/.test(char) ? literalBBCode(char) : char);
   });
-  // Remaining bracket expressions are prose, not supported BBCode or links.
-  text = text.replace(/\[[^\[\]\n]*\]/g, (literal: string) => protect(literalBBCode(literal)));
+  // Pass bracket expressions through without interpreting emphasis inside tag parameters.
+  text = text.replace(/\[[^\[\]\n]*\]/g, (value: string) => protect(value));
   text = text
     .replace(/\*\*\*([^*\n]+)\*\*\*/g, '[b][i]$1[/i][/b]')
     .replace(/\*\*([^*\n]+)\*\*/g, '[b]$1[/b]')

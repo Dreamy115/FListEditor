@@ -9,10 +9,7 @@ import baseline from './fixtures/refactor-baseline.json';
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 
-// Expected results were captured from the unmodified application at baseline.commit.
-// The showcase corpus case and startup snapshot were refreshed when documenting
-// storage usage, unlimited character creation, character search, and nested alignment;
-// all other baseline scenarios remain unchanged.
+// The original baseline has been updated for showcase revisions and explicit noparse handling.
 const context = createContext({ URL });
 formatting(context);
 const outputs = corpus().map((text: string) => {
@@ -27,7 +24,7 @@ assert.equal(outputs.length, baseline.corpusCount);
 assert.equal(
   hash(JSON.stringify(outputs)),
   baseline.formattingHash,
-  'Exact compiled/decompiled output and diagnostic locations match the original app',
+  'Exact compiled/decompiled output and diagnostic locations match the updated baseline',
 );
 
 const browser = boot(fs.readFileSync('build/app.js', 'utf8'));
@@ -56,5 +53,5 @@ assert.deepEqual(
   'Standalone HTML boots with the same initial behavior',
 );
 console.log(
-  `${outputs.length} formatting/diagnostic cases and ${steps.length} complete-app scenarios match ${baseline.commit.slice(0, 7)}`,
+  `${outputs.length} formatting/diagnostic cases and ${steps.length} complete-app scenarios match the updated baseline`,
 );

@@ -7,25 +7,21 @@ units.formatting(context);
 const compile = (text: string) => context.markdownToBB(text),
   decode = (text: string) => context.bbcodeToMarkdown(text);
 for (const [markdown, bbcode] of [
-  ['and he was [there]', 'and he was [noparse][there][/noparse]'],
-  ['[b]text[/b]', '[noparse][b][/noparse]text[noparse][/b][/noparse]'],
-  [
-    '[1] [two words] []',
-    '[noparse][1][/noparse] [noparse][two words][/noparse] [noparse][][/noparse]',
-  ],
-  ['**[there]**', '[b][noparse][there][/noparse][/b]'],
-  ['{color:purple|[there]}', '[color=purple][noparse][there][/noparse][/color]'],
+  ['and he was [there]', 'and he was [there]'],
+  ['[b]text[/b]', '[b]text[/b]'],
+  ['[1] [two words] []', '[1] [two words] []'],
+  ['**[there]**', '[b][there][/b]'],
+  ['{color:purple|[there]}', '[color=purple][there][/color]'],
+  ['`[b]text[/b]`', '[noparse][b]text[/b][/noparse]'],
   ['[Label](https://example.com)', '[url=https://example.com]Label[/url]'],
-  [
-    '**before** [noparse] **after**',
-    '[b]before[/b] [noparse][[/noparse]noparse][noparse][/noparse] [b]after[/b]',
-  ],
   ['\\[b]', '[noparse][b][/noparse]'],
 ] as const) {
   assert.equal(compile(markdown), bbcode, markdown);
   assert.equal(compile(decode(bbcode)), bbcode, 'Round trip: ' + markdown);
 }
-assert.equal(decode('and he was [noparse][there][/noparse]'), 'and he was [there]');
+assert.equal(decode('and he was [there]'), 'and he was [there]');
+assert.equal(decode('and he was [noparse][there][/noparse]'), 'and he was `[there]`');
+assert.equal(decode('[noparse][b]text[/b][/noparse]'), '`[b]text[/b]`');
 for (const text of [
   '[url=https://example.com]Label[/url]',
   '[color=purple]Text[/color]',

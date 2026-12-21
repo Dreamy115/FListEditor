@@ -34,7 +34,7 @@ Open with three colons and a macro name; close with three colons. Blocks can con
 [collapse=Section title]Section body[/collapse]
 
 ```
-Enter these tags in **BBCode** mode. In Markdown+, square-bracket text is literal.
+Markdown+ passes square brackets through to F-List. For example, [b]Bold[/b] renders in bold. Wrap tags in backticks to display them literally here → `[b]Bold[/b]`.
 
 **Examples & macros:** open the cookbook, search or filter by category, then insert an example at the cursor. Insertions can be undone.
 :::

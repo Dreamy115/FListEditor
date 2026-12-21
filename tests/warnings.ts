@@ -38,7 +38,9 @@ assert.deepEqual(warnings('[noparse][table]'), ['Unclosed [noparse]']);
 assert.deepEqual(warnings('::: literal [CUSTOM]text[/CUSTOM]'), [
   '[custom] is not supported by F-List profiles',
 ]);
-assert.deepEqual(warnings(context.markdownToBB('**Good** [table]Bad[/table]')), []);
+assert.deepEqual(warnings(context.markdownToBB('**Good** [table]Bad[/table]')), [
+  '[table] is not supported by F-List profiles',
+]);
 assert.deepEqual(warnings(context.markdownToBB('`[table]literal[/table]`')), []);
 units.load(context, 'preview/preview', { names: ['updateWarnings', 'jumpToWarning'] });
 context.updateWarnings(['[table] is not supported by F-List profiles']);
@@ -187,7 +189,9 @@ assert.equal(located[0].end, 15);
 located = locate('Good\n[color=teal]bad[/color]', false);
 assert.equal(located[0].line, 2);
 assert.equal(located[0].start, 5);
-assert.deepEqual(locate('# Heading\n\n[table]bad[/table]'), []);
+located = locate('# Heading\n\n[table]bad[/table]');
+assert.equal(located[0].line, 3);
+assert.equal(located[0].start, 11);
 located = locate('# Heading\n\n[table]bad[/table]', false);
 assert.equal(located[0].line, 3);
 assert.equal(located[0].start, 11);

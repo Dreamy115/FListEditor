@@ -31,7 +31,7 @@ const cases = [
     '```\n**literal**\n\n  indented  \n```',
     '[noparse]**literal**\n\n  indented  [/noparse]',
   ],
-  ['raw brackets', '[b]text[/b]', '[noparse][b][/noparse]text[noparse][/b][/noparse]'],
+  ['raw brackets', '[b]text[/b]', '[b]text[/b]'],
   ['content whitespace', '  First  \r\n\r\nSecond\r\n', '  First  \n\nSecond\n'],
   ['unclosed block', ':::center\nText', '[center]Text[/center]'],
   ['invalid color', ':::color nope\nText\n:::', 'Text'],
